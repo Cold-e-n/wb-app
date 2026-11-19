@@ -2,29 +2,40 @@ import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { prisma } from '@/db'
 import { createSlug } from '@/lib/utils'
-import { createYarnSchema, updateYarnSchema } from '@/types/Yarn'
+import {
+  createYarnSchema,
+  updateYarnSchema,
+  yarnFilterSchema,
+} from '@/types/Yarn'
 
 export const getYarn = createServerFn({
   method: 'GET',
-}).handler(async () => {
-  try {
-    const yarn = await prisma.yarn.findMany({
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-      },
-      orderBy: {
-        name: 'asc',
-      },
-    })
-
-    return yarn
-  } catch (error) {
-    console.error('Failed to fetch yarn:', error)
-    throw new Error('Gagal mengambil data benang.')
-  }
 })
+  .inputValidator(yarnFilterSchema.optional())
+  .handler(async ({ data }) => {
+    try {
+      const yarn = await prisma.yarn.findMany({
+        where: data?.withLots
+          ? {
+              yarnLots: { some: {} },
+            }
+          : undefined,
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
+        orderBy: {
+          name: 'asc',
+        },
+      })
+
+      return yarn
+    } catch (error) {
+      console.error('Failed to fetch yarn:', error)
+      throw new Error('Gagal mengambil data benang.')
+    }
+  })
 
 export const getYarnById = createServerFn({
   method: 'GET',

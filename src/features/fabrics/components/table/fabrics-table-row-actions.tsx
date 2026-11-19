@@ -1,10 +1,9 @@
-import { BookSearch, Pencil, Trash2 } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { useFabricsContext } from '../fabrics-provider'
 import type { Row } from '@tanstack/react-table'
 import { fabricSchema } from '@/types/Fabric'
 
 import { DataTableRowActions } from '@/components/data-table/row-actions'
-
 
 type FabricsTableRowActionsProps<TData> = {
   row: Row<TData>
@@ -19,15 +18,6 @@ export const FabricsTableRowActions = <TData,>({
   return (
     <DataTableRowActions
       items={[
-        {
-          type: 'item' as const,
-          label: 'Detail',
-          icon: BookSearch,
-          onClick: () => {
-            setCurrentRow(fabric)
-            setOpen('detail')
-          },
-        },
         {
           type: 'item' as const,
           label: 'Edit',

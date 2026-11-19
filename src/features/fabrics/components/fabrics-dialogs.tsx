@@ -31,8 +31,6 @@ import {
   InputGroupInput,
 } from '@/components/ui/input-group'
 
-
-
 // Define validation schema
 const formSchema = z.object({
   fabrics: z.array(fabricFormSchema),
@@ -225,7 +223,9 @@ export const FabricsDialogs = () => {
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => field.pushValue({ name: '', hasColor: false })}
+                          onClick={() =>
+                            field.pushValue({ name: '', hasColor: false })
+                          }
                           disabled={field.state.value.length >= 5}
                         >
                           Tambah Kain Lain

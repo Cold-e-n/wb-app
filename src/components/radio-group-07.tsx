@@ -1,19 +1,19 @@
-import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
+import { RadioGroup as RadioGroupPrimitive } from 'radix-ui'
 
 const options = [
   {
-    value: "4gb",
-    label: "4GB + 64GB",
+    value: '4gb',
+    label: '4GB + 64GB',
   },
   {
-    value: "6gb",
-    label: "6GB + 128GB",
+    value: '6gb',
+    label: '6GB + 128GB',
   },
   {
-    value: "8gb",
-    label: "8GB + 128GB",
+    value: '8gb',
+    label: '8GB + 128GB',
   },
-];
+]
 
 const RadioCardsDemo = () => {
   return (
@@ -31,7 +31,7 @@ const RadioCardsDemo = () => {
         </RadioGroupPrimitive.Item>
       ))}
     </RadioGroupPrimitive.Root>
-  );
-};
+  )
+}
 
-export default RadioCardsDemo;
+export default RadioCardsDemo

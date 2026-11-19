@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
-import type {ColorPositionWithRelations} from '@/types/ColorPosition';
+import type { ColorPositionWithRelations } from '@/types/ColorPosition'
 import { prisma } from '@/db'
 import { FabricContent, fabricContentSchema } from '@/types/ColorPosition'
 

@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { getFabricSpecByIdQueryOptions } from '@/features/fabric-specs/hooks/use-fabric-specs'
+import { MoveLeft } from 'lucide-react'
 import type { FabricSpec } from '@/types/FabricSpec'
+import { getFabricSpecByIdQueryOptions } from '@/features/fabric-specs/hooks/use-fabric-specs'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -11,7 +12,6 @@ import {
 } from '@/components/ui/tooltip'
 import { ErrorFallback } from '@/components/error-boundary'
 import { FabricSpecsForm } from '@/features/fabric-specs'
-import { MoveLeft } from 'lucide-react'
 
 const RouteComponent = () => {
   const { fabricSpecId } = Route.useParams()

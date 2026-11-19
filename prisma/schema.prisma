@@ -47,15 +47,17 @@ model Yarn {
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @map("updated_at")
 
-  warpFabricSpecs FabricSpec[] @relation("warpYarnRelation")
-  weftFabricSpecs FabricSpec[] @relation("weftYarnRelation")
+  warpFabricSpecs FabricSpec[]   @relation("warpYarnRelation")
+  weftFabricSpecs FabricSpec[]   @relation("weftYarnRelation")
+  yarnLots        YarnLot[]
+  yarnWeftUsed    YarnWeftUsed[]
 
   @@map("yarns")
 }
 
 model WeavingMachine {
   id    String @id @default(cuid())
-  name  String @unique @db.VarChar(100)
+  name  String @db.VarChar(100)
   slug  String @unique @db.VarChar(200)
   width Int
   type  String
@@ -63,6 +65,9 @@ model WeavingMachine {
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @map("updated_at")
 
+  instructionOrders InstructionOrder[]
+
+  @@unique([name, width, type])
   @@map("weaving_machines")
 }
 
@@ -137,6 +142,8 @@ model FabricConstruction {
   cutmarkValue   String        @map("cutmark_value")
   spareEnds      Int           @map("spare_ends")
   beamingLoss    Int?          @map("beaming_loss")
+  creelCount     Int?          @default(1) @map("creel_count")
+  specSnapshot   Json?         @map("spec_snapshot")
 
   createdAt DateTime  @default(now()) @map("created_at")
   updatedAt DateTime? @map("updated_at")
@@ -146,9 +153,104 @@ model FabricConstruction {
   fabricSpec         FabricSpec           @relation(fields: [fabricSpecId], references: [id])
   parentConstruction FabricConstruction?  @relation("ConstructionChain", fields: [parentConstructionId], references: [id])
   childConstructions FabricConstruction[] @relation("ConstructionChain")
+  instructionOrders  InstructionOrder[]
 
   @@unique([constructionId])
   @@map("fabric_constructions")
+}
+
+model InstructionOrder {
+  id                   String @id @default(cuid())
+  fabricConstructionId String @map("fabric_construction_id")
+  weavingMachineid     String @map("waeving_machine_id")
+  wbNo                 String @map("wb_no")
+  instructionContent   Json?  @map("instruction_content")
+
+  instructionDate DateTime? @default(now()) @map("instruction_date")
+  warpingDate     DateTime? @map("warping_date")
+  beamingDate     DateTime? @map("beaming_date")
+  weavingDate     DateTime? @map("weaving_date")
+
+  headerRemark  String? @map("header_remark")
+  warpingRemark String? @map("warping_remark")
+  beamingRemark String? @map("beaming_remark")
+  weavingRemark String? @map("weaving_remark")
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+
+  fabricConstruction FabricConstruction @relation(fields: [fabricConstructionId], references: [id])
+  weavingMachine     WeavingMachine     @relation(fields: [weavingMachineid], references: [id])
+  yarnweftUsed       YarnWeftUsed[]
+
+  @@map("instruction_orders")
+}
+
+model YarnLot {
+  id     String @id @default(cuid())
+  yarnId String @map("yarn_id")
+  lotNo  String @map("lot_no")
+  slug   String
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+
+  yarn      Yarn           @relation(fields: [yarnId], references: [id])
+  movements YarnMovement[]
+
+  @@unique([yarnId, lotNo])
+  @@unique([yarnId, slug])
+  @@map("yarn_lots")
+}
+
+model YarnWeftUsed {
+  id                 String  @id @default(cuid())
+  yarnId             String  @map("yarn_id")
+  instructionOrderId String? @unique @map("instruction_order_id")
+
+  pickPerInch       Int     @map("pick_per_inch")
+  reedWidth         Decimal @map("reed_width") @db.Decimal(8, 2)
+  instructionLength Int     @map("instruction_length")
+  weightPerConeUsed Decimal @map("weight_per_cone_used") @db.Decimal(8, 4)
+
+  note String?
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+
+  yarn             Yarn              @relation(fields: [yarnId], references: [id])
+  instructionOrder InstructionOrder? @relation(fields: [instructionOrderId], references: [id], onDelete: SetNull)
+  movements        YarnMovement[]
+
+  @@index([yarnId])
+  @@map("yarn_weft_used")
+}
+
+model YarnMovement {
+  id             String  @id @default(cuid())
+  lotId          String  @map("lot_id")
+  yarnWeftUsedId String? @map("yarn_weft_used_id")
+
+  date DateTime
+  type YarnMovementType
+
+  fromLocation Department? @map("from_location")
+  toLocation   Department? @map("to_location")
+
+  coneCount         Int      @map("cone_count")
+  weightKg          Decimal  @map("weight_kg") @db.Decimal(10, 4)
+  weightPerConeUsed Decimal? @map("weight_per_cone_used") @db.Decimal(8, 4)
+
+  note String?
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @map("updated_at")
+
+  lot          YarnLot       @relation(fields: [lotId], references: [id])
+  yarnWeftUsed YarnWeftUsed? @relation(fields: [yarnWeftUsedId], references: [id])
+
+  @@index([lotId, date])
+  @@map("yarn_movements")
 }
 
 enum WbMachineType {
@@ -159,4 +261,22 @@ enum WbMachineType {
 enum WbProcessType {
   WARPING
   BEAMING
+}
+
+enum Department {
+  YARN_WAREHOUSE
+  ASSEMBLING_TWISTING
+  WARPING_BEAMING
+  WEAVING
+  INSPECTING
+  REWINDING
+  WSP
+  STRETCHING
+  FABRIC_WAREHOUSE
+}
+
+enum YarnMovementType {
+  CONSUMPTION
+  STOCK
+  ITEM_RETURN
 }

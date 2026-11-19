@@ -1,38 +1,23 @@
-import { useRouter, Link } from '@tanstack/react-router'
-import { useColorLayout } from '@/features/color-layout/hooks/use-color-layout'
-import { useColor } from '@/features/colors/hooks/use-color'
-import type { FabricSpecWithRelation } from '@/types/FabricSpec'
+import { Calendar } from 'lucide-react'
 import type { ColorContent } from '@/types/ColorLayout'
+import type { FabricSpecWithRelation } from '@/types/FabricSpec'
+import { useColorLayout } from '@/features/color-layout/hooks/use-color-layout'
+import { useColor, useColorMap } from '@/features/colors/hooks/use-color'
+import { colorInfo, isColorLayoutId } from '@/lib/color'
 
-import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
+  CardFooter,
   CardHeader,
   CardTitle,
-  CardFooter,
 } from '@/components/ui/card'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
-import { ColorInfoDisplay } from '@/features/color-layout/components/color-layout-details'
 import { Separator } from '@/components/ui/separator'
-import { Calendar, MoveLeft, Pencil } from 'lucide-react'
 
 interface FabricSpecDetailProps {
   fabricSpec: FabricSpecWithRelation
+  hideHeaderActions?: boolean
 }
-
-// ─── Helper ───────────────────────────────────────────────────────────────────
-
-// Hanya fetch color layout kalau value-nya memang cuid (bukan nama warna manual)
-const isColorLayoutId = (value: string | null | undefined): boolean => {
-  return !!value && /^c[a-z0-9]{24,}$/i.test(value)
-}
-
-// ─── Sub-components ───────────────────────────────────────────────────────────
 
 const SpecItem = ({
   label,
@@ -60,10 +45,8 @@ const SpecItem = ({
   </div>
 )
 
-// ─── Main Component ───────────────────────────────────────────────────────────
-
 export const FabricSpecDetail = ({ fabricSpec }: FabricSpecDetailProps) => {
-  const router = useRouter()
+  const { colorMap } = useColorMap()
 
   const colorParts = (fabricSpec.color ?? '-').split(' ')
   const colorId = colorParts[0]
@@ -91,7 +74,12 @@ export const FabricSpecDetail = ({ fabricSpec }: FabricSpecDetailProps) => {
 
   const colorDisplay = () => {
     if (colorLayoutContent) {
-      return <ColorInfoDisplay colorContent={colorLayoutContent} />
+      return (
+        <div className="space-y-1">
+          {colorInfo(colorLayoutContent, colorMap)}
+          {colorDescription && <div>{colorDescription}</div>}
+        </div>
+      )
     }
 
     if (colorId === '-' || !colorId) {
@@ -107,43 +95,12 @@ export const FabricSpecDetail = ({ fabricSpec }: FabricSpecDetailProps) => {
 
   return (
     <div className="flex flex-1 flex-col gap-6">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => router.history.go(-1)}
-              >
-                <MoveLeft className="h-4 w-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Kembali</TooltipContent>
-          </Tooltip>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Detail Spek Kain
-          </h1>
-        </div>
-        <div className="">
-          <Button variant="outline" asChild>
-            <Link
-              to="/fabric-specs/$fabricSpecId/edit"
-              params={{ fabricSpecId: fabricSpec.id }}
-            >
-              <Pencil className="h-4 w-4" /> Edit
-            </Link>
-          </Button>
-        </div>
-      </div>
-
       {/* Content */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Kiri — Spesifikasi Teknis */}
         <div className="xl:col-span-2 space-y-6">
           <Card>
-            <CardHeader className="border-b bg-muted/30">
+            <CardHeader className="border-b">
               <CardTitle className="text-2xl font-bold">
                 {fabricSpec.fabric.name}
               </CardTitle>
@@ -159,7 +116,7 @@ export const FabricSpecDetail = ({ fabricSpec }: FabricSpecDetailProps) => {
                   <SpecItem
                     label="Lebar"
                     value={fabricSpec.width}
-                    suffix="cm"
+                    suffix="mm"
                   />
                   <SpecItem
                     label="Panjang"
@@ -186,22 +143,9 @@ export const FabricSpecDetail = ({ fabricSpec }: FabricSpecDetailProps) => {
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <SpecItem
-                    label="Lebar Sisir"
-                    value={Number(fabricSpec.reedWidth).toFixed(2)}
-                    suffix="inch"
-                  />
-                  <SpecItem
-                    label="Nomor Sisir"
-                    value={`#${fabricSpec.reedNo}`}
-                  />
-                  <SpecItem
                     label="Total Helai Lusi"
                     value={fabricSpec.totalEnds.toLocaleString()}
                     suffix="helai"
-                  />
-                  <SpecItem
-                    label="Pick Per Inch"
-                    value={fabricSpec.pickPerInch}
                   />
                   <SpecItem
                     label="Pinggiran"
@@ -215,6 +159,19 @@ export const FabricSpecDetail = ({ fabricSpec }: FabricSpecDetailProps) => {
                         ? 'helai'
                         : undefined
                     }
+                  />
+                  <SpecItem
+                    label="Lebar Sisir"
+                    value={Number(fabricSpec.reedWidth).toFixed(2)}
+                    suffix="inch"
+                  />
+                  <SpecItem
+                    label="Nomor Sisir"
+                    value={`#${fabricSpec.reedNo}`}
+                  />
+                  <SpecItem
+                    label="Pick Per Inch"
+                    value={fabricSpec.pickPerInch}
                   />
                 </div>
               </section>
@@ -242,11 +199,11 @@ export const FabricSpecDetail = ({ fabricSpec }: FabricSpecDetailProps) => {
         {/* Kanan — Cutmark */}
         <div className="xl:col-span-1">
           <Card className="xl:sticky xl:top-6">
-            <CardHeader className="border-b bg-muted/30">
+            <CardHeader>
               <CardTitle className="font-bold">Cutmark</CardTitle>
             </CardHeader>
 
-            <CardContent className="pt-4">
+            <CardContent>
               <div
                 className={
                   fabricSpec.cutmarkPerRoll.length > 6

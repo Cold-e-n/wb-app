@@ -7,19 +7,20 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
-  useReactTable
+  useReactTable,
 } from '@tanstack/react-table'
 import { rankItem } from '@tanstack/match-sorter-utils'
 import { getRouteApi } from '@tanstack/react-router'
+import { useColorsMutation } from '../../hooks/use-color'
 import { colorsTableColumns as columns } from './colors-table-columns'
 import type {
   FilterFn,
   SortingState,
-  VisibilityState} from '@tanstack/react-table';
-import type {Color} from '@/types/Color';
+  VisibilityState,
+} from '@tanstack/react-table'
+import type { Color } from '@/types/Color'
 import { cn } from '@/lib/utils'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
-
 
 import {
   Table,
@@ -32,7 +33,6 @@ import {
 import { DataTablePagination } from '@/components/data-table/pagination'
 import { DataTableToolbar } from '@/components/data-table/toolbar'
 import { DataTableBulkActions } from '@/components/data-table/bulk-actions'
-import { useColorsMutation } from '../../hooks/use-color'
 
 type ColorsTableProps = {
   data: Array<Color>
@@ -51,7 +51,7 @@ const fuzzyFilter: FilterFn<Color> = (row, columnId, value, addMeta) => {
   return itemRank.passed
 }
 
-const route = getRouteApi('/_auth/color')
+const route = getRouteApi('/_auth/colors')
 
 export const ColorsTable = ({ data }: ColorsTableProps) => {
   const [rowSelection, setRowSelection] = React.useState({})
@@ -186,7 +186,7 @@ export const ColorsTable = ({ data }: ColorsTableProps) => {
         </Table>
       </div>
 
-      <DataTablePagination table={table} className="mt-auto" />
+      <DataTablePagination table={table} />
       <DataTableBulkActions
         table={table}
         onDelete={(rows) => {

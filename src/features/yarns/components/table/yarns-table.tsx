@@ -7,16 +7,18 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
-  useReactTable
+  useReactTable,
 } from '@tanstack/react-table'
 import { rankItem } from '@tanstack/match-sorter-utils'
 import { getRouteApi } from '@tanstack/react-router'
+import { useYarnsMutation } from '../../hooks/use-yarn'
 import { yarnsTableColumns as columns } from './yarns-table-columns'
 import type {
   FilterFn,
   SortingState,
-  VisibilityState} from '@tanstack/react-table';
-import type { Yarn } from '@/types/Yarn';
+  VisibilityState,
+} from '@tanstack/react-table'
+import type { Yarn } from '@/types/Yarn'
 import { cn } from '@/lib/utils'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 
@@ -31,7 +33,6 @@ import {
 import { DataTablePagination } from '@/components/data-table/pagination'
 import { DataTableToolbar } from '@/components/data-table/toolbar'
 import { DataTableBulkActions } from '@/components/data-table/bulk-actions'
-import { useYarnsMutation } from '../../hooks/use-yarn'
 
 type YarnsTableProps = {
   data: Array<Yarn>

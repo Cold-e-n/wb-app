@@ -1,7 +1,7 @@
 import type {
   CutmarkChunk,
-  CutmarkItem,
   CutmarkCombination,
+  CutmarkItem,
 } from '@/types/Cutmark'
 
 /**
@@ -25,7 +25,7 @@ export const parseCutmarkTest = (
   value: string,
 ): {
   testTying: number
-  testStretching: number[]
+  testStretching: Array<number>
 } => {
   const parts = parseCutmark(value)
 
@@ -39,9 +39,7 @@ export const parseCutmarkTest = (
   // testTying selalu ada di urutan paling depan (index 0)
   const testTying = parseMeters(parts[0] ?? '') ?? 10
 
-  const testStretching: number[] = []
-
-  // Baca dari belakang ke depan
+  const testStretching: Array<number> = []
   for (let i = parts.length - 1; i > 0; i--) {
     const meters = parseMeters(parts[i])
 
@@ -86,6 +84,41 @@ export const parseCutmarkChunks = (
   return chunks
 }
 
+const parseMeters = (s: string) => {
+  const match = s.match(/^(\d+(?:\.\d+)?)m$/)
+  return match ? Number(match[1]) : null
+}
+
+// di dalam parseCutmarkTest: hapus definisi parseMeters yang lama, sisanya tetap
+
+/**
+ * Posisi cut mark dari belakang, diakumulasi, tanpa bagian pertama (testTying).
+ * "10m + ( 1,200m x 2 ) + 40m" -> [40, 1240, 2440]
+ */
+export const getCutmarkPositions = (value: string): Array<number> => {
+  // Gabungan dua order ("a / b") tidak bisa diurai dengan benar, jadi dilewati
+  if (value.includes('/')) return []
+
+  const pieces: Array<number> = []
+  for (const part of parseCutmark(value).slice(1)) {
+    const [chunk] = parseCutmarkChunks(part)
+    if (chunk) {
+      for (let i = 0; i < chunk.count; i++) pieces.push(chunk.length)
+      continue
+    }
+    const meters = parseMeters(part)
+    if (meters !== null) pieces.push(meters)
+  }
+
+  let acc = 0
+  const positions: Array<number> = []
+  for (let i = pieces.length - 1; i >= 0; i--) {
+    acc += pieces[i]
+    positions.push(Number(acc.toFixed(2)))
+  }
+  return positions
+}
+
 /**
  *
  * @param sequence
@@ -110,6 +143,51 @@ export const calculateMaxBeamingLoss = (
 }
 
 /**
+ * Menghitung jumlah section/beam MINIMUM agar coneCount tidak melebihi batas
+ * kapasitas mesin (defaultnya 880 cones). Digunakan untuk otomatisasi form
+ * agar tidak perlu banyak section tapi tetap dalam batas kapasitas mesin.
+ *
+ * @param totalEnds - Total helai lusi (sudah termasuk spare & fringe)
+ * @param warpingMachine - Jenis mesin warping
+ * @param creelCount - Jumlah creel (hanya berlaku untuk MO_TS)
+ * @param maxConeCount - Batas maksimum cones per section (default 880)
+ * @returns Jumlah section minimum yang valid (minimal 1)
+ */
+export const calculateMinSectionCount = (
+  totalEnds: number,
+  warpingMachine?: string,
+  creelCount = 1,
+  maxConeCount = 880,
+): number => {
+  if (totalEnds <= 0 || maxConeCount <= 0) return 1
+  const effectiveMax =
+    warpingMachine === 'MO_TS' ? maxConeCount * creelCount : maxConeCount
+  return Math.max(1, Math.ceil(totalEnds / effectiveMax))
+}
+
+export const calculateSectionCount = (
+  coneLength: number,
+  sectionLength: number,
+  warpingMachine?: string,
+): number => {
+  if (coneLength <= 0 || sectionLength <= 0) return 1
+  const effectiveLength =
+    warpingMachine === 'BENN_KM' ? sectionLength : sectionLength + 8
+  return Math.max(1, Math.floor(coneLength / effectiveLength))
+}
+
+export const calculateUsage = (
+  sectionLength: number,
+  sectionCount: number,
+  warpingMachine?: string,
+): number => {
+  if (sectionLength <= 0 || sectionCount <= 0) return 0
+  return warpingMachine === 'BENN_KM'
+    ? sectionLength * sectionCount
+    : (sectionLength + 8) * sectionCount
+}
+
+/**
  *
  * @param rollCount
  * @param cutmarks
@@ -117,8 +195,8 @@ export const calculateMaxBeamingLoss = (
  */
 export const generateCutmarkCombinations = (
   rollCount: number,
-  cutmarks: CutmarkItem[],
-): CutmarkCombination[] => {
+  cutmarks: Array<CutmarkItem>,
+): Array<CutmarkCombination> => {
   if (!cutmarks.length || rollCount <= 0) return []
 
   const sortedCutmarks = [...cutmarks].sort((a, b) => b.roll - a.roll)
@@ -195,7 +273,7 @@ export const generateCutmarkCombinations = (
   })
 
   return bestSolutions.map((sol, i) => {
-    const chunks: CutmarkChunk[] = sol.map(({ cm, count }) => ({
+    const chunks: Array<CutmarkChunk> = sol.map(({ cm, count }) => ({
       id: `cutmark-${cm.roll}`,
       roll: cm.roll,
       length: cm.length,
@@ -223,4 +301,51 @@ export const generateCutmarkCombinations = (
       label,
     }
   })
+}
+
+/**
+ * Jumlah section per kain untuk mode multi-kain. Semua kain mendapat
+ * floor(cone / total pemakaian per 1 section tiap kain), lalu sisa cone
+ * dibagi sebagai section tambahan supaya pemakaian maksimal
+ * (kain yang lebih awal diprioritaskan kalau hasilnya sama).
+ * Mengembalikan undefined selama belum semua kain punya sectionLength.
+ */
+export const planSectionCounts = (
+  coneLength: number,
+  items: Array<{ sectionLength: number; warpingMachine?: string }>,
+): Array<number> | undefined => {
+  if (items.length < 2 || coneLength <= 0) return undefined
+
+  // Pemakaian cone per 1 section, sama dengan calculateUsage (MO_TS +8 m)
+  const unit = items.map((it) =>
+    it.sectionLength > 0
+      ? it.warpingMachine === 'BENN_KM'
+        ? it.sectionLength
+        : it.sectionLength + 8
+      : 0,
+  )
+  if (unit.some((u) => u <= 0)) return undefined
+
+  const total = unit.reduce((a, b) => a + b, 0)
+  const base = Math.max(1, Math.floor(coneLength / total))
+  const leftover = coneLength - base * total
+  if (leftover <= 0) return unit.map(() => base)
+
+  // Cari kombinasi section tambahan yang memakai sisa cone paling banyak
+  const extra = unit.map(() => 0)
+  let best = { used: 0, extra: [...extra] }
+  const search = (i: number, left: number, used: number) => {
+    if (i === unit.length) {
+      if (used > best.used) best = { used, extra: [...extra] }
+      return
+    }
+    for (let k = Math.floor(left / unit[i]); k >= 0; k--) {
+      extra[i] = k
+      search(i + 1, left - k * unit[i], used + k * unit[i])
+    }
+    extra[i] = 0
+  }
+  search(0, leftover, 0)
+
+  return unit.map((_, i) => base + best.extra[i])
 }

@@ -4,7 +4,6 @@ import { useFabricsMutation } from '../hooks/use-fabric'
 import { useFabricsContext } from './fabrics-provider'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 
-
 export const FabricsDeleteDialog = () => {
   const { open, setOpen, currentRow, setCurrentRow } = useFabricsContext()
   const { deleteMutation, isPending } = useFabricsMutation()

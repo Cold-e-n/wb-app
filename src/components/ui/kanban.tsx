@@ -1,9 +1,3 @@
-import type {
-  ChangeEvent,
-  ComponentProps,
-  KeyboardEvent,
-  RefObject,
-} from 'react'
 import {
   createContext,
   useCallback,
@@ -16,6 +10,12 @@ import {
   useState,
 } from 'react'
 import { createPortal } from 'react-dom'
+import type {
+  ChangeEvent,
+  ComponentProps,
+  KeyboardEvent,
+  RefObject,
+} from 'react'
 
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -307,7 +307,7 @@ export const KanbanBoardProvider = ({
   children,
 }: KanbanBoardProviderProps) => {
   const draggableDescribedById = useId()
-  const monitorsReference = useRef<KanbanBoardDndMonitorEventHandler[]>([])
+  const monitorsReference = useRef<Array<KanbanBoardDndMonitorEventHandler>>([])
   // Store the activeId in a ref to avoid re-rendering when it changes.
   // This is useful for announcing the drag start and end when you lack access
   // to the active ID, e.g. because you're using `onDragOver` from the
@@ -408,7 +408,7 @@ export type KanbanBoardCircleColor = keyof typeof KANBAN_BOARD_CIRCLE_COLORS_MAP
 
 export const KANBAN_BOARD_CIRCLE_COLORS = Object.keys(
   KANBAN_BOARD_CIRCLE_COLORS_MAP,
-) as KanbanBoardCircleColor[]
+) as Array<KanbanBoardCircleColor>
 
 /*
 Board

@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { CircleAlert, MoveLeft } from 'lucide-react'
-import type {ColorPositionWithRelations} from '@/types/ColorPosition';
+import type { ColorPositionWithRelations } from '@/types/ColorPosition'
 import { getColorPositionByIdQueryOptions } from '@/features/color-positions/hooks/use-color-positions'
 
 import { ColorPositionsDetails } from '@/features/color-positions/components/color-positions-details'
@@ -12,7 +12,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { ErrorFallback } from '@/components/error-boundary'
-
 
 const RouteComponent = () => {
   const router = useRouter()

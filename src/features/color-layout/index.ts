@@ -1,1 +1,1 @@
-export { ColorLayout } from './components/color-layout';
+export { ColorLayout } from './components/color-layout'

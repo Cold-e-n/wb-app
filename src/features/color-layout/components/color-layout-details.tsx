@@ -4,7 +4,7 @@ import { useColorLayout } from '../hooks/use-color-layout'
 import { ColorLayoutGrid } from './color-layout-grid'
 import type { ColorLayout } from '@/types/ColorLayout'
 import { useColorMap } from '@/features/colors/hooks/use-color'
-import { colorInfo } from '@/lib/utils'
+import { colorInfo } from '@/lib/color'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'

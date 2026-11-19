@@ -63,6 +63,21 @@ export const useFabricSpecMutation = () => {
     },
   })
 
+  const createManySpecsMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return Api.createManyFabricSpecs({ data })
+    },
+    onSuccess: async () => {
+      toast.success('Beberapa spesifikasi kain berhasil ditambahkan')
+      await invalidate()
+    },
+    onError: (error) => {
+      toast.error('Gagal menambahkan banyak spesifikasi kain', {
+        description: error.message,
+      })
+    },
+  })
+
   const updateMutation = useMutation({
     mutationFn: async (data: any) => {
       return Api.updateFabricSpec({ data })
@@ -111,11 +126,13 @@ export const useFabricSpecMutation = () => {
   return {
     invalidate,
     createMutation,
+    createManySpecsMutation,
     updateMutation,
     deleteMutation,
     deleteManyMutation,
     isPending:
       createMutation.isPending ||
+      createManySpecsMutation.isPending ||
       updateMutation.isPending ||
       deleteMutation.isPending ||
       deleteManyMutation.isPending,

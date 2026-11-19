@@ -1,6 +1,6 @@
-import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, MoveLeft } from 'lucide-react'
+import { MoveLeft } from 'lucide-react'
 import type { ColorContent } from '@/types/ColorLayout'
 import { getColorLayoutByIdQueryOptions } from '@/features/color-layout/hooks/use-color-layout'
 
@@ -10,9 +10,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { ColorLayoutForm } from '@/features/color-layout/components/color-layout-form'
+import { ColorLayoutEditForm } from '@/features/color-layout/components/color-layout-edit-form'
 import { ErrorFallback } from '@/components/error-boundary'
-
 
 const RouteComponent = () => {
   const { colorLayoutId } = Route.useParams()
@@ -50,8 +49,7 @@ const RouteComponent = () => {
         </div>
       </div>
 
-      <ColorLayoutForm
-        mode="edit"
+      <ColorLayoutEditForm
         initialData={{
           id: colorLayout.id,
           fabricId: colorLayout.fabricId,

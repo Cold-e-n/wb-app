@@ -1,19 +1,22 @@
 import {
   AlignHorizontalJustifyCenter,
   Blocks,
+  ClipboardList,
   Cog,
+  Cone,
   LayoutGrid,
   Palette,
-  Scroll,
-  Volleyball,
   RulerDimensionLine,
+  Scroll,
   SquareSigma,
+  Volleyball,
 } from 'lucide-react'
 
 export type SidebarDataType = {
   title: string
   href: string
   icon?: React.ElementType
+  iconClassName?: string
 }
 
 export type SidebarGroupType = {
@@ -65,6 +68,11 @@ export const sidebarData: Array<SidebarGroupType> = [
         href: '/fabric-constructions',
         icon: SquareSigma,
       },
+      {
+        title: 'Instruksi / Order',
+        href: '/instructions-order',
+        icon: ClipboardList,
+      },
     ],
   },
   {
@@ -72,7 +80,7 @@ export const sidebarData: Array<SidebarGroupType> = [
     items: [
       {
         title: 'Benang Warna',
-        href: '/color',
+        href: '/colors',
         icon: Palette,
       },
       {
@@ -84,6 +92,17 @@ export const sidebarData: Array<SidebarGroupType> = [
         title: 'Posisi Benang Warna',
         href: '/color-positions',
         icon: Blocks,
+      },
+    ],
+  },
+  {
+    title: 'Weaving',
+    items: [
+      {
+        title: 'Pemakaian Pakan',
+        href: '/weft-consumption',
+        icon: Cone,
+        iconClassName: 'rotate-90',
       },
     ],
   },

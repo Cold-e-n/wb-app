@@ -9,12 +9,13 @@ import {
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { ReactQueryDevtoolsPanel } from '@tanstack/react-query-devtools'
 
-import appCss from '../styles/tangerine.css?url'
+import appCss from '../styles/catppuccin.css?url'
 import printCss from '../styles/print.css?url'
 
 import { ThemeProvider } from '../providers/theme-provider'
 import type { QueryClient } from '@tanstack/react-query'
 import { Toaster } from '@/components/ui/sonner'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { AppSplash, SPLASH_STYLES } from '@/components/app-splash'
 import { NotFoundError } from '@/features/errors/NotFoundError'
 
@@ -66,7 +67,7 @@ function RootComponent() {
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
     <html
-      lang="en"
+      lang="id"
       className="scroll-smooth"
       suppressHydrationWarning
       data-theme="system"
@@ -113,7 +114,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <AppSplash />
         <StrictMode>
           <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
-            {children}
+            <TooltipProvider>{children}</TooltipProvider>
             <div className="no-print">
               <TanStackDevtools
                 config={{

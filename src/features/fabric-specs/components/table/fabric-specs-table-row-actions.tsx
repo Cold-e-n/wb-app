@@ -1,7 +1,7 @@
 import { BookSearch, Pencil, Trash2 } from 'lucide-react'
-import type { Row } from '@tanstack/react-table'
 import { useFabricSpecsContext } from '../fabric-specs-provider'
-import { fabricSpecSchema } from '@/types/FabricSpec'
+import type { Row } from '@tanstack/react-table'
+import type { FabricSpecWithRelation } from '@/types/FabricSpec'
 import { DataTableRowActions } from '@/components/data-table/row-actions'
 
 type FabricSpecsTableRowActionsProps<TData> = {
@@ -11,7 +11,7 @@ type FabricSpecsTableRowActionsProps<TData> = {
 export const FabricSpecsTableRowActions = <TData,>({
   row,
 }: FabricSpecsTableRowActionsProps<TData>) => {
-  const fabricSpec = fabricSpecSchema.parse(row.original)
+  const fabricSpec = row.original as FabricSpecWithRelation
   const { setOpen, setCurrentRow } = useFabricSpecsContext()
 
   return (
@@ -21,7 +21,10 @@ export const FabricSpecsTableRowActions = <TData,>({
           type: 'item',
           label: 'Detail',
           icon: BookSearch,
-          href: `/fabric-specs/${fabricSpec.id}`,
+          onClick: () => {
+            setCurrentRow(fabricSpec)
+            setOpen('detail')
+          },
         },
         {
           type: 'item',

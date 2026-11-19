@@ -5,7 +5,6 @@ import { colorSchema } from '@/types/Color'
 
 import { DataTableRowActions } from '@/components/data-table/row-actions'
 
-
 type ColorsTableRowActionsProps<TData> = {
   row: Row<TData>
 }

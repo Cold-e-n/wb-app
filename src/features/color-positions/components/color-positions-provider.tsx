@@ -1,4 +1,4 @@
-import type {ColorPositionWithRelations} from '@/types/ColorPosition';
+import type { ColorPositionWithRelations } from '@/types/ColorPosition'
 import { createPageProvider } from '@/providers/create-page-provider'
 
 type ColorPositionsDialogType = 'create' | 'update' | 'delete'

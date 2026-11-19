@@ -4,6 +4,14 @@
     size: landscape !important;
   }
 
+  @page instruction-sheet {
+    size: A4 portrait !important;
+    margin-top: 0.7in !important;
+    margin-right: 1in !important;
+    margin-bottom: 0.13in !important;
+    margin-left: 1.2in !important;
+  }
+
   html,
   body {
     margin: 0 !important;
@@ -18,13 +26,33 @@
   .print-wrap {
     display: flex !important;
     flex-wrap: wrap !important;
-    gap: 4rem 0 !important;
     overflow: visible !important;
     padding-top: 0 !important;
     padding-bottom: 0 !important;
     min-width: auto !important;
     visibility: visible !important;
     width: 100% !important;
+  }
+
+  .instruction-sheet-frame {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: white !important;
+    width: 100% !important;
+  }
+
+  .instruction-sheet {
+    page: instruction-sheet;
+    border: 0 !important;
+    font-size: 15px;
+    font-family:
+      'MS PGothic', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif !important;
+  }
+
+  .instruction-sheet,
+  .instruction-sheet * {
+    border-color: black !important;
   }
 
   .no-print {

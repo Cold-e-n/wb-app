@@ -149,7 +149,7 @@ export const useTableUrlState = (
 
           navigate({
             search: (prev) => ({
-              ...(prev),
+              ...prev,
               [pageKey]: undefined,
               [globalFilterKey]: value === '' ? undefined : value,
             }),

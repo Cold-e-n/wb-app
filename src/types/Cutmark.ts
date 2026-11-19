@@ -17,7 +17,7 @@ export interface CutmarkChunk {
 
 export type CutmarkCombination = {
   id: string
-  chunks: CutmarkChunk[]
+  chunks: Array<CutmarkChunk>
   totalLength: number
   remainderRolls: number
   label: string

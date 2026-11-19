@@ -8,15 +8,25 @@ import { useRouter } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import * as Api from '../api/fabric-constructions.api'
 
+export const fabricConstructionQueryKeys = {
+  all: ['fabricConstructions'],
+  detail: (id: string) => ['fabricConstructions', 'detail', id],
+  byConstructionId: (constructionId: string) => [
+    'fabricConstructions',
+    'by-construction-id',
+    constructionId,
+  ],
+} as const
+
 export const getFabricConstructionsQueryOptions = queryOptions({
-  queryKey: ['fabricConstructions'],
+  queryKey: fabricConstructionQueryKeys.all,
   queryFn: Api.getFabricConstructions,
   staleTime: 0,
 })
 
 export const getFabricConstructionByIdQueryOptions = (id: string) =>
   queryOptions({
-    queryKey: ['fabricConstructions', id],
+    queryKey: fabricConstructionQueryKeys.detail(id),
     queryFn: () => Api.getFabricConstructionById({ data: { id } }),
     enabled: !!id,
     staleTime: Infinity,
@@ -26,7 +36,7 @@ export const getFabricConstructionByConstructionIdQueryOptions = (
   constructionId: string,
 ) =>
   queryOptions({
-    queryKey: ['fabricConstructions', constructionId],
+    queryKey: fabricConstructionQueryKeys.byConstructionId(constructionId),
     queryFn: () =>
       Api.getFabricConstructionByConstructionId({ data: { constructionId } }),
     enabled: !!constructionId,
@@ -46,7 +56,10 @@ export const useFabricConstructionMutation = () => {
   const router = useRouter()
 
   const invalidate = async () => {
-    queryClient.invalidateQueries({ queryKey: ['fabricConstructions'] })
+    await queryClient.invalidateQueries({
+      queryKey: fabricConstructionQueryKeys.all,
+      refetchType: 'active',
+    })
     await router.invalidate()
   }
 
@@ -94,9 +107,9 @@ export const useFabricConstructionMutation = () => {
       toast.success('Konstruksi kain berhasil diupdate.')
 
       // TAMBAHAN: Tampilkan Toast Info jika ada child yang ikut terpengaruh
-      if (result.affectedChildren && result.affectedChildren.length > 0) {
+      if (result.effectedChildren && result.effectedChildren.length > 0) {
         toast.info('Update Berhasil', {
-          description: `Konstruksi otomatis disesuaikan pada: ${result.affectedChildren.join(', ')}`,
+          description: `Konstruksi otomatis disesuaikan pada: ${result.effectedChildren.join(', ')}`,
           duration: 5000,
         })
       }
@@ -140,6 +153,21 @@ export const useFabricConstructionMutation = () => {
     },
   })
 
+  const duplicateManyMutation = useMutation({
+    mutationFn: async (data: { ids: Array<string> }) => {
+      return Api.duplicateManyFabricConstructions({ data })
+    },
+    onSuccess: async (result) => {
+      toast.success(`${result.count} konstruksi kain berhasil diduplikasi`)
+      await invalidate()
+    },
+    onError: (error) => {
+      toast.error('Gagal menduplikasi konstruksi kain terpilih', {
+        description: error.message,
+      })
+    },
+  })
+
   return {
     invalidate,
     createMutation,
@@ -147,10 +175,12 @@ export const useFabricConstructionMutation = () => {
     updateMutation,
     deleteMutation,
     deleteManyMutation,
+    duplicateManyMutation,
     isPending:
       createMutation.isPending ||
       updateMutation.isPending ||
       deleteMutation.isPending ||
-      deleteManyMutation.isPending,
+      deleteManyMutation.isPending ||
+      duplicateManyMutation.isPending,
   }
 }

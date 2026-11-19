@@ -8,7 +8,6 @@ import { useRouter } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import * as Api from '../api/fabrics.api'
 
-
 export const getFabricsQueryOptions = queryOptions({
   queryKey: ['fabrics'],
   queryFn: () => Api.getFabrics(),
@@ -88,7 +87,7 @@ export const useFabricsMutation = () => {
   })
 
   const deleteManyMutation = useMutation({
-    mutationFn: async (data: { ids: string[] }) => {
+    mutationFn: async (data: { ids: Array<string> }) => {
       return Api.deleteManyFabrics({ data })
     },
     onSuccess: (result) => {

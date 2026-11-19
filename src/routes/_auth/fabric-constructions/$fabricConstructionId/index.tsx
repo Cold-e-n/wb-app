@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { getFabricConstructionByConstructionIdQueryOptions } from '@/features/fabric-constructions/hooks/use-fabric-constructions'
 import type { FabricConstructionWithRelation } from '@/types/FabricConstruction'
+import { getFabricConstructionByConstructionIdQueryOptions } from '@/features/fabric-constructions/hooks/use-fabric-constructions'
 import { ErrorFallback } from '@/components/error-boundary'
 import { FabricConstructionDetail } from '@/features/fabric-constructions/components/fabric-constructions-detail'
 

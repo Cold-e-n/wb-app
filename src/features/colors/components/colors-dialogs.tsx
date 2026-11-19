@@ -28,8 +28,6 @@ import {
   InputGroupInput,
 } from '@/components/ui/input-group'
 
-
-
 // Define validation schema
 const formSchema = z.object({
   colors: z

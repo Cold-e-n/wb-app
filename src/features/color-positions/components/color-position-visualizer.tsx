@@ -3,12 +3,8 @@ import { MoveDown, Printer } from 'lucide-react'
 import type { ColorPositionWithRelations } from '@/types/ColorPosition'
 import type { SectionData } from '@/calculations/ColorPosition'
 import { useColorMap } from '@/features/colors/hooks/use-color'
-import {
-  cn,
-  getArrowColorClass,
-  getColorClass,
-  isEdgeMarker,
-} from '@/lib/utils'
+import { cn } from '@/lib/utils'
+import { getArrowColorClass, getColorClass, isEdgeMarker } from '@/lib/color'
 
 import { Card, CardAction, CardContent, CardHeader } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -178,7 +174,7 @@ export const ColorPositionVisualizer: React.FC<
 
       <CardContent className="p-4 sm:p-6 pb-2 print:p-0">
         <div className="overflow-x-auto print:overflow-visible pb-20 print:pb-0 print:space-y-0">
-          <div className="inline-flex min-w-full print-wrap">
+          <div className="inline-flex min-w-full print-wrap print:gap-y-16">
             {positionResults.map((section, index) => {
               const sectionNumber = index + 1
               const isFirstSection = sectionNumber === 1
@@ -199,7 +195,7 @@ export const ColorPositionVisualizer: React.FC<
               }
 
               // Catat marker indices untuk topRow
-              const topRowMarkerIndices: number[] = []
+              const topRowMarkerIndices: Array<number> = []
               if (section.splitStart) {
                 // splitStart: increment sekali untuk pasangan ini, simpan untuk splitContinue
                 const idx = globalMarkerIndex++

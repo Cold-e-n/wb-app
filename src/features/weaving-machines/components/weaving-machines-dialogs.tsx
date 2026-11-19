@@ -1,12 +1,13 @@
 import * as React from 'react'
 import { useForm } from '@tanstack/react-form'
 import { z } from 'zod'
-import { incrementMachineName } from '@/lib/utils'
-import { useWeavingMachinesContext } from './weaving-machines-provider'
+import { XIcon } from 'lucide-react'
 import {
-  useWeavingMachineMutation,
   useWeavingMachine,
+  useWeavingMachineMutation,
 } from '../hooks/use-weaving-machine'
+import { useWeavingMachinesContext } from './weaving-machines-provider'
+import { incrementMachineName } from '@/lib/utils'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -26,10 +27,8 @@ import {
   FieldSet,
 } from '@/components/ui/field'
 import { InputGroupInput } from '@/components/ui/input-group'
-import { WeavingMachinesTypeCombobox } from '@/components/weaving-machines-type-combobox'
-import { WeavingMachinesWidthCombobox } from '@/components/weaving-machines-width-combobox'
-
-import { XIcon } from 'lucide-react'
+import { WeavingMachinesTypeCombobox } from '@/components/weaving-machines/weaving-machines-type-combobox'
+import { WeavingMachinesWidthCombobox } from '@/components/weaving-machines/weaving-machines-width-combobox'
 
 // Define validation schema
 const formSchema = z.object({
@@ -176,7 +175,7 @@ export const WeavingMachinesDialogs = () => {
                           <Button
                             type="button"
                             variant="ghost"
-                            size="icon-sm"
+                            size="icon"
                             className="absolute -right-2 -top-2 rounded-full bg-background border"
                             onClick={() => field.removeValue(index)}
                           >

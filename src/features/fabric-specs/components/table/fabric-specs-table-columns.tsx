@@ -1,9 +1,9 @@
+import { FabricSpecsTableRowActions } from './fabric-specs-table-row-actions'
 import type { ColumnDef } from '@tanstack/react-table'
 import type { FabricSpecWithRelation } from '@/types/FabricSpec'
 
 import { Checkbox } from '@/components/ui/checkbox'
 import { truncate } from '@/lib/utils'
-import { FabricSpecsTableRowActions } from './fabric-specs-table-row-actions'
 
 export const columns: Array<ColumnDef<FabricSpecWithRelation>> = [
   {

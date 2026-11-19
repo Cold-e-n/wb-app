@@ -1,13 +1,13 @@
 import { Suspense, lazy } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 
+import { MoveLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { MoveLeft } from 'lucide-react'
 
 const FabricConstructionsForm = lazy(() =>
   import('@/features/fabric-constructions/components/form/fabric-constructions-form').then(

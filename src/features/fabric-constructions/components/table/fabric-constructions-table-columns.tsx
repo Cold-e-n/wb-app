@@ -1,11 +1,11 @@
+import { FabricConstructionsTableRowActions } from './fabric-constructions-table-row-actions'
 import type { ColumnDef } from '@tanstack/react-table'
 import type { FabricConstructionWithRelation } from '@/types/FabricConstruction'
+import { formatFabricSpec, getWarpingMachineLabel, truncate } from '@/lib/utils'
 
 import { Checkbox } from '@/components/ui/checkbox'
-import { truncate } from '@/lib/utils'
-import { FabricConstructionsTableRowActions } from './fabric-constructions-table-row-actions'
 
-export const columns: ColumnDef<FabricConstructionWithRelation>[] = [
+export const columns: Array<ColumnDef<FabricConstructionWithRelation>> = [
   {
     id: 'select',
     header: ({ table }) => (
@@ -29,12 +29,16 @@ export const columns: ColumnDef<FabricConstructionWithRelation>[] = [
     enableHiding: false,
   },
   {
+    id: 'actions',
+    cell: ({ row }) => <FabricConstructionsTableRowActions row={row} />,
+  },
+  {
     accessorKey: 'constructionId',
-    header: 'ID Konstruksi',
+    header: 'ID',
     cell: ({ row }) => {
       return (
         <span className="font-semibold font-jetbrains-mono text-primary">
-          CONST-{row.original.constructionId}
+          {row.original.constructionId}
         </span>
       )
     },
@@ -52,18 +56,54 @@ export const columns: ColumnDef<FabricConstructionWithRelation>[] = [
     },
   },
   {
-    id: 'fabricDimension',
-    header: 'Lebar x Panjang',
+    id: 'fabricSpec',
+    header: 'Spek',
     cell: ({ row }) => {
+      const construction = row.original
+      const rollCount = construction?.rollCount ?? 1
+
       return (
-        <span className="font-medium font-jetbrains-mono text-foreground">
-          {`${row.original.fabricSpec.width}mm x ${row.original.fabricSpec.length}m`}
+        <span className="font-medium font-jetbrains-mono text-[#1c9cf0] dark:text-[#89dceb]">
+          {construction.fabricSpec.fabric.name === 'GUIDE FABRIC 3800'
+            ? `${rollCount}R`
+            : formatFabricSpec(construction, rollCount)}
         </span>
       )
     },
   },
   {
-    id: 'actions',
-    cell: ({ row }) => <FabricConstructionsTableRowActions row={row} />,
+    id: 'warpingMachine',
+    header: 'Mesin Warping',
+    cell: ({ row }) => {
+      return (
+        <span className="font-medium font-jetbrains-mono text-foreground">
+          {getWarpingMachineLabel(row.original.warpingMachine)}
+        </span>
+      )
+    },
+  },
+  {
+    accessorKey: 'fabricSpec.warpYarn.name',
+    id: 'warpYarn',
+    header: 'Lusi',
+    cell: ({ row }) => {
+      return (
+        <span className="font-medium text-foreground">
+          {truncate(row.original.fabricSpec?.warpYarn.name ?? '-', 25)}
+        </span>
+      )
+    },
+  },
+  {
+    accessorKey: 'fabricSpec.weftYarn.name',
+    id: 'weftYarn',
+    header: 'Pakan',
+    cell: ({ row }) => {
+      return (
+        <span className="font-medium text-foreground">
+          {truncate(row.original.fabricSpec?.weftYarn.name ?? '-', 25)}
+        </span>
+      )
+    },
   },
 ]

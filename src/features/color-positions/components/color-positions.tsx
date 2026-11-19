@@ -3,7 +3,7 @@ import { useColorPositionsContext } from './color-positions-provider'
 import { ColorPositionsTable } from './table/color-positions-table'
 import { ColorPositionsDeleteDialog } from './color-positions-delete-dialog'
 import { ColorPositionsDialogs } from './color-positions-dialogs'
-import type {ColorPositionWithRelations} from '@/types/ColorPosition';
+import type { ColorPositionWithRelations } from '@/types/ColorPosition'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'

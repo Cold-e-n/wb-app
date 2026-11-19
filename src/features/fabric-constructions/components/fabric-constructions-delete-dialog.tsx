@@ -30,7 +30,8 @@ export const FabricConstructionsDeleteDialog = () => {
         <AlertDialogHeader>
           <AlertDialogTitle>Hapus Konstruksi Kain?</AlertDialogTitle>
           <AlertDialogDescription>
-            Tindakan ini tidak dapat dibatalkan. Ini akan menghapus data konstruksi secara permanen.
+            Tindakan ini tidak dapat dibatalkan. Ini akan menghapus data
+            konstruksi secara permanen.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

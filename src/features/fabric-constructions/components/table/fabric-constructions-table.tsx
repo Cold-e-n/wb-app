@@ -11,8 +11,10 @@ import {
 } from '@tanstack/react-table'
 import { rankItem } from '@tanstack/match-sorter-utils'
 import { getRouteApi } from '@tanstack/react-router'
-import type { FabricConstructionWithRelation } from '@/types/FabricConstruction'
+import { Copy } from 'lucide-react'
+import { useFabricConstructionMutation } from '../../hooks/use-fabric-constructions'
 import { columns } from './fabric-constructions-table-columns'
+import type { FabricConstructionWithRelation } from '@/types/FabricConstruction'
 import type {
   FilterFn,
   SortingState,
@@ -30,7 +32,12 @@ import {
 import { DataTablePagination } from '@/components/data-table/pagination'
 import { DataTableToolbar } from '@/components/data-table/toolbar'
 import { DataTableBulkActions } from '@/components/data-table/bulk-actions'
-import { useFabricConstructionMutation } from '../../hooks/use-fabric-constructions'
+import { Button } from '@/components/ui/button'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 
 type FabricConstructionsTableProps = {
   data: Array<FabricConstructionWithRelation>
@@ -49,9 +56,12 @@ const fuzzyFilter: FilterFn<FabricConstructionWithRelation> = (
 
 const route = getRouteApi('/_auth/fabric-constructions/')
 
-export const FabricConstructionsTable = ({ data }: FabricConstructionsTableProps) => {
+export const FabricConstructionsTable = ({
+  data,
+}: FabricConstructionsTableProps) => {
   const [rowSelection, setRowSelection] = React.useState({})
-  const { deleteManyMutation } = useFabricConstructionMutation()
+  const { deleteManyMutation, duplicateManyMutation } =
+    useFabricConstructionMutation()
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({})
@@ -105,6 +115,7 @@ export const FabricConstructionsTable = ({ data }: FabricConstructionsTableProps
     onColumnFiltersChange,
     onGlobalFilterChange,
     onPaginationChange,
+    getRowId: (originalRow: FabricConstructionWithRelation) => originalRow.id,
   })
 
   const pageCount = table.getPageCount()
@@ -175,7 +186,37 @@ export const FabricConstructionsTable = ({ data }: FabricConstructionsTableProps
         onDelete={(rows) => {
           deleteManyMutation.mutate({ ids: rows.map((r) => r.id) })
         }}
-      />
+      >
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              className="size-8"
+              disabled={duplicateManyMutation.isPending}
+              onClick={() => {
+                const ids = table
+                  .getFilteredSelectedRowModel()
+                  .rows.map((r) => r.original.id)
+                duplicateManyMutation.mutate(
+                  { ids },
+                  {
+                    onSuccess: () => {
+                      table.resetRowSelection()
+                    },
+                  },
+                )
+              }}
+            >
+              <Copy className="h-4 w-4" />
+              <span className="sr-only">Duplikasi terpilih</span>
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>Duplikasi item yang dipilih</p>
+          </TooltipContent>
+        </Tooltip>
+      </DataTableBulkActions>
     </div>
   )
 }

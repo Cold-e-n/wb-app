@@ -111,7 +111,7 @@ export const useColorPositionsMutation = () => {
   })
 
   const deleteManyMutation = useMutation({
-    mutationFn: async (data: { ids: string[] }) => {
+    mutationFn: async (data: { ids: Array<string> }) => {
       return Api.deleteManyColorPositions({ data })
     },
     onSuccess: (result) => {

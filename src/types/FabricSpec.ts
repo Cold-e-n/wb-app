@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { fabricSchema } from '@/types/Fabric'
-import type { Fabric } from '@/types/Fabric'
 import { yarnSchema } from './Yarn'
 import { cutmarkItemSchema } from './Cutmark'
+import type { Fabric } from '@/types/Fabric'
+import { fabricSchema } from '@/types/Fabric'
 
 export const fabricSpecSchema = z.object({
   id: z.string(),
@@ -22,7 +22,7 @@ export const fabricSpecSchema = z.object({
   hasColorLayout: z.boolean().optional(),
   colorInputType: z.enum(['layout', 'manual']).optional(),
   manualColorName: z.string().optional(),
-  manualColorDescription: z.string().optional(),
+  colorDescription: z.string().optional(),
 })
 
 export type FabricSpec = z.infer<typeof fabricSpecSchema>
@@ -36,7 +36,7 @@ export const fabricSpecWithRelationSchema = fabricSpecSchema
     hasColorLayout: true,
     colorInputType: true,
     manualColorName: true,
-    manualColorDescription: true,
+    colorDescription: true,
   })
   .extend({
     createdAt: z.coerce.date().optional(),
@@ -72,7 +72,7 @@ export const fabricSpecFormSchema = z.object({
   hasColorLayout: z.boolean().optional(),
   colorInputType: z.enum(['layout', 'manual']).optional(),
   manualColorName: z.string().optional(),
-  manualColorDescription: z.string().optional(),
+  colorDescription: z.string().optional(),
 })
 
 export type FabricSpecFormValues = z.infer<typeof fabricSpecFormSchema>

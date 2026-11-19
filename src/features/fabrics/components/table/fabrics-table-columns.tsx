@@ -1,9 +1,8 @@
 import { FabricsTableRowActions } from './fabrics-table-row-actions'
 import type { ColumnDef } from '@tanstack/react-table'
-import type {Fabric} from '@/types/Fabric';
+import type { Fabric } from '@/types/Fabric'
 
 import { Checkbox } from '@/components/ui/checkbox'
-
 
 export const fabricsTableColumns: Array<ColumnDef<Fabric>> = [
   {

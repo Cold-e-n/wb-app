@@ -12,10 +12,7 @@ export const ColorLayoutGrid = ({ colorContent }: ColorLayoutGridProps) => {
 
   const { sheets, cellLabels, edgeTripleSepIndices } = useMemo(() => {
     const result: Array<number | string> = []
-    const labels = new Map<
-      number,
-      { type: 'marker' | 'cell'; text: string }
-    >()
+    const labels = new Map<number, { type: 'marker' | 'cell'; text: string }>()
     const edgeSepSet = new Set<number>()
 
     // 1. IN columns
@@ -37,8 +34,7 @@ export const ColorLayoutGrid = ({ colorContent }: ColorLayoutGridProps) => {
         }
 
         const isEdge =
-          hasEdgeTriple &&
-          (i === 0 || i === colorContent.colorCount - 1)
+          hasEdgeTriple && (i === 0 || i === colorContent.colorCount - 1)
         const colorLabel = `L${i + 1}`
 
         if (isEdge) {
@@ -108,9 +104,7 @@ export const ColorLayoutGrid = ({ colorContent }: ColorLayoutGridProps) => {
               className={cn(
                 'group relative flex items-center justify-center border-black',
                 index !== 0 && 'border-l',
-                isEdgeSep
-                  ? 'h-32 w-1.5 flex-none'
-                  : 'h-32 flex-1',
+                isEdgeSep ? 'h-32 w-1.5 flex-none' : 'h-32 flex-1',
               )}
             >
               <span className="relative z-20 -translate-y-2 px-1 text-[12px] text-zinc-800">

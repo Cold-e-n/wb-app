@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from 'react'
-import { type Table } from '@tanstack/react-table'
-import { X, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Trash2, X } from 'lucide-react'
+import type { Table } from '@tanstack/react-table'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -14,7 +14,7 @@ import {
 type DataTableBulkActionsProps<TData> = {
   table: Table<TData>
   entityName?: string
-  onDelete?: (rows: TData[]) => void
+  onDelete?: (rows: Array<TData>) => void
   children?: React.ReactNode
 }
 

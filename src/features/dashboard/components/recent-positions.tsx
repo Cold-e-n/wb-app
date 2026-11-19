@@ -47,13 +47,10 @@ export const RecentPositions = () => {
                     </p>
                   </div>
                   <span className="shrink-0 text-xs text-muted-foreground">
-                    {formatDistanceToNow(
-                      new Date(pos.createdAt as unknown as string),
-                      {
-                        addSuffix: true,
-                        locale: id,
-                      },
-                    )}
+                    {formatDistanceToNow(new Date(pos.createdAt), {
+                      addSuffix: true,
+                      locale: id,
+                    })}
                   </span>
                 </div>
                 {idx < data.recentColorPositions.length - 1 && (

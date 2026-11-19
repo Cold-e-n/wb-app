@@ -1,7 +1,10 @@
-import { useStore } from '@tanstack/react-form'
-import { withForm } from '@/features/fabric-constructions/hooks/use-fabric-contructions-form'
+﻿import { useStore } from '@tanstack/react-form'
 import type { FabricConstructionFormValues } from '@/types/FabricConstruction'
+import type { FabricSpecWithRelation } from '@/types/FabricSpec'
+import { withForm } from '@/hooks/use-app-form'
+import { calculateWarpYarnBales } from '@/calculations/InstructionOrder'
 import { calculateMaxBeamingLoss, calculateTotalLength } from '@/lib/cutmark'
+import { cn, getInvertNeYarn } from '@/lib/utils'
 
 import {
   Field,
@@ -22,33 +25,78 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 export const WarpingEntryForm = withForm({
   defaultValues: {} as FabricConstructionFormValues,
-  props: {} as { isFormDisabled: boolean },
-  render: ({ form, isFormDisabled }) => {
-    const { warpingMachine, coneLength, sectionCount, cutMarkSequence } =
-      useStore(form.store, (state) => ({
-        warpingMachine: state.values.warpingMachine,
-        coneLength: state.values.coneLength,
-        sectionCount: state.values.sectionCount,
-        cutMarkSequence: state.values.cutMarkSequence,
-      }))
+  props: {} as {
+    isFormDisabled: boolean
+    selectedSpec: FabricSpecWithRelation
+    onSectionCountChange?: () => void
+    onSpareCommit?: (value: number) => void
+    isSingleEntry?: boolean
+  },
+  render: ({
+    form,
+    isFormDisabled,
+    selectedSpec,
+    onSectionCountChange,
+    onSpareCommit,
+    isSingleEntry,
+  }) => {
+    const {
+      warpingMachine,
+      coneCount,
+      coneLength,
+      sectionCount,
+      cutMarkSequence,
+      beamWidth,
+      totalLength,
+      beamingLoss,
+      totalEnds,
+      sectionLength,
+    } = useStore(form.store, (state) => state.values)
+
+    const yarn = selectedSpec ? selectedSpec.warpYarn.name : ''
+    const invertedNe = getInvertNeYarn(yarn)
 
     // Batas maksimum beamingLoss supaya totalLength tidak melebihi coneLength
     const rawLength = calculateTotalLength(cutMarkSequence ?? [])
     const referenceSectionCount =
       sectionCount && sectionCount > 0 ? sectionCount : 1
     const maxBeamingLoss = calculateMaxBeamingLoss(
-      coneLength ?? 0,
+      coneLength,
       rawLength,
       referenceSectionCount,
     )
 
+    const sectionWidth =
+      sectionCount > 0 ? (beamWidth / sectionCount).toFixed(2) : '0.00'
+    const effectiveBeamingLoss =
+      warpingMachine === 'BENN_KM' ? 0 : (beamingLoss ?? 0)
+    const warpCapacity =
+      coneCount *
+      (rawLength + effectiveBeamingLoss) *
+      0.0006 *
+      (invertedNe ?? 1)
+    const beamCapacity =
+      selectedSpec && beamWidth > 0
+        ? ((totalEnds ?? 1) * sectionLength * 0.0006 * (invertedNe ?? 1)) /
+          (beamWidth / 25.4)
+        : 0
+
+    const remainder = (coneLength || 0) - (totalLength || 0)
+    const warpYarnRequirement = calculateWarpYarnBales(
+      rawLength,
+      sectionCount * coneCount,
+      yarn,
+    )
+
     return (
       <FieldSet
+        className={cn(
+          'border border-border rounded-xl p-5 bg-card/50 shadow-sm',
+          isSingleEntry && 'pt-0',
+        )}
         disabled={isFormDisabled}
-        className="border border-border rounded-xl p-5 pt-0 bg-card/50 shadow-sm"
       >
-        <FieldLegend className="px-5">Warping</FieldLegend>
-
+        {isSingleEntry && <FieldLegend className="px-5">Warping</FieldLegend>}
         <FieldGroup>
           {/* Mesin Warping Tabs */}
           <form.Field name="warpingMachine">
@@ -78,13 +126,26 @@ export const WarpingEntryForm = withForm({
                   }}
                 >
                   <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="BENN_KM">
-                      BENNINGER / KARL MAYER
+                    <TabsTrigger
+                      value="BENN_KM"
+                      className="data-active:bg-primary! data-active:text-primary-foreground! text-muted-foreground hover:text-foreground not-data-active:hover:bg-muted transition-colors duration-300 hover:border dark:data-active:border-transparent!"
+                    >
+                      BENN / KARL
                     </TabsTrigger>
-                    <TabsTrigger value="MO_TS">MO / TSUDAKOMA</TabsTrigger>
+                    <TabsTrigger
+                      value="MO_TS"
+                      className="data-active:bg-primary! data-active:text-primary-foreground! text-muted-foreground hover:text-foreground not-data-active:hover:bg-muted transition-colors duration-300 hover:border dark:data-active:border-transparent!"
+                    >
+                      MO / TSUDAKOMA
+                    </TabsTrigger>
                   </TabsList>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div
+                    className={cn(
+                      'grid grid-cols-2 gap-4 mt-2 items-end',
+                      isSingleEntry && 'grid-cols-3',
+                    )}
+                  >
                     {/* Jumlah cones */}
                     <form.Field
                       name="coneCount"
@@ -114,7 +175,7 @@ export const WarpingEntryForm = withForm({
                                   id={subField.name}
                                   type="number"
                                   min="0"
-                                  step="0.01"
+                                  step="1"
                                   value={subField.state.value}
                                   onBlur={subField.handleBlur}
                                   onChange={(e) => {
@@ -155,7 +216,7 @@ export const WarpingEntryForm = withForm({
                         onChange: ({ value }) => {
                           const currentMachine =
                             form.getFieldValue('warpingMachine')
-                          const max = currentMachine === 'BENN_KM' ? 25 : 15
+                          const max = currentMachine === 'BENN_KM' ? 40 : 15
                           if (value > max) {
                             return `Maksimal ${max} ${currentMachine === 'BENN_KM' ? 'section' : 'beam'}`
                           }
@@ -191,9 +252,13 @@ export const WarpingEntryForm = withForm({
                                     subField.handleChange(
                                       val === '' ? 0 : Number(val),
                                     )
+                                    onSectionCountChange?.()
                                   }}
                                   placeholder="Masukkan jumlah section / beam"
-                                  className="font-jetbrains-mono"
+                                  className={cn(
+                                    'font-jetbrains-mono',
+                                    !isSingleEntry && 'no-spinner',
+                                  )}
                                 />
                                 <InputGroupAddon align="inline-end">
                                   <span className="text-sm">
@@ -257,7 +322,7 @@ export const WarpingEntryForm = withForm({
                                   readOnly
                                 />
                                 <InputGroupAddon align="inline-end">
-                                  <span className="text-sm">meter</span>
+                                  <span className="text-sm">m</span>
                                 </InputGroupAddon>
                               </InputGroup>
                               {isInvalid && (
@@ -305,7 +370,16 @@ export const WarpingEntryForm = withForm({
                                   min="0"
                                   max="10000"
                                   value={subField.state.value}
-                                  onBlur={subField.handleBlur}
+                                  onBlur={() => {
+                                    subField.handleBlur()
+                                    onSpareCommit?.(subField.state.value)
+                                  }}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault()
+                                      onSpareCommit?.(subField.state.value)
+                                    }
+                                  }}
                                   onChange={(e) => {
                                     const val = e.target.value
                                     subField.handleChange(
@@ -317,123 +391,6 @@ export const WarpingEntryForm = withForm({
                                 />
                                 <InputGroupAddon align="inline-end">
                                   <span className="text-sm">Helai</span>
-                                </InputGroupAddon>
-                              </InputGroup>
-                              {isInvalid && (
-                                <FieldError>
-                                  {subField.state.meta.errors.join(', ')}
-                                </FieldError>
-                              )}
-                            </FieldContent>
-                          </Field>
-                        )
-                      }}
-                    </form.Field>
-                  </div>
-
-                  <FieldSeparator className="my-2" />
-
-                  <div className="grid grid-cols-2 gap-4">
-                    {/* Total panjang yang terpakai */}
-                    <form.Field
-                      name="totalLength"
-                      validators={{
-                        onBlur: ({ value }) => {
-                          if (!value || value <= 0) {
-                            return 'Total panjang yang terpakai harus lebih dari 0'
-                          }
-                          return undefined
-                        },
-                      }}
-                    >
-                      {(subField) => {
-                        const isInvalid =
-                          subField.state.meta.isTouched &&
-                          subField.state.meta.errors &&
-                          subField.state.meta.errors.length > 0
-
-                        return (
-                          <Field data-invalid={isInvalid}>
-                            <FieldLabel htmlFor={subField.name}>
-                              Total Panjang Yang Terpakai
-                            </FieldLabel>
-                            <FieldContent>
-                              <InputGroup>
-                                <InputGroupInput
-                                  id={subField.name}
-                                  type="number"
-                                  min="1"
-                                  max="1000000"
-                                  value={subField.state.value}
-                                  onBlur={subField.handleBlur}
-                                  onChange={(e) => {
-                                    const val = e.target.value
-                                    subField.handleChange(
-                                      val === '' ? 0 : Number(val),
-                                    )
-                                  }}
-                                  placeholder="Masukkan total panjang yang terpakai"
-                                  className="font-jetbrains-mono text-primary cursor-not-allowed"
-                                  readOnly
-                                />
-                                <InputGroupAddon align="inline-end">
-                                  <span className="text-sm">meter</span>
-                                </InputGroupAddon>
-                              </InputGroup>
-                              {isInvalid && (
-                                <FieldError>
-                                  {subField.state.meta.errors.join(', ')}
-                                </FieldError>
-                              )}
-                            </FieldContent>
-                          </Field>
-                        )
-                      }}
-                    </form.Field>
-
-                    {/* Panjang per cones */}
-                    <form.Field
-                      name="coneLength"
-                      validators={{
-                        onBlur: ({ value }) => {
-                          if (!value || value <= 0) {
-                            return 'Panjang per cones harus lebih dari 0'
-                          }
-                          return undefined
-                        },
-                      }}
-                    >
-                      {(subField) => {
-                        const isInvalid =
-                          subField.state.meta.isTouched &&
-                          subField.state.meta.errors &&
-                          subField.state.meta.errors.length > 0
-
-                        return (
-                          <Field data-invalid={isInvalid}>
-                            <FieldLabel htmlFor={subField.name}>
-                              Panjang per cones
-                            </FieldLabel>
-                            <FieldContent>
-                              <InputGroup>
-                                <InputGroupInput
-                                  id={subField.name}
-                                  type="number"
-                                  min="1"
-                                  max="1000000"
-                                  value={subField.state.value ?? 1}
-                                  onBlur={subField.handleBlur}
-                                  onChange={(e) => {
-                                    const val = e.target.value
-                                    subField.handleChange(
-                                      val === '' ? 0 : Number(val),
-                                    )
-                                  }}
-                                  placeholder="Masukkan total panjang per cones"
-                                  className="font-jetbrains-mono"
-                                />
-                                <InputGroupAddon align="inline-end">
-                                  <span className="text-sm">meter</span>
                                 </InputGroupAddon>
                               </InputGroup>
                               {isInvalid && (
@@ -489,34 +446,29 @@ export const WarpingEntryForm = withForm({
                                   <InputGroupInput
                                     id={subField.name}
                                     name={subField.name}
-                                    // Agar tidak error saat dihapus, berikan fallback string kosong untuk UI saja
                                     value={
-                                      subField.state.value === 0
-                                        ? 0
-                                        : subField.state.value || ''
+                                      subField.state.value === undefined ||
+                                      subField.state.value === null
+                                        ? ''
+                                        : subField.state.value
                                     }
                                     type="number"
                                     min={1}
                                     max={maxBeamingLoss}
                                     onChange={(e) => {
-                                      // 1. SABUK PENGAMAN: Jika input dihapus habis, paksa jadi 0, BUKAN null!
-                                      let val =
-                                        e.target.value === ''
-                                          ? 0
-                                          : Number(e.target.value)
-
-                                      // 2. Cegah nilai NaN (Not a Number) atau angka minus
-                                      if (isNaN(val) || val < 0) {
-                                        val = 0
+                                      const val = e.target.value
+                                      if (val === '') {
+                                        // Allow empty input so user can delete freely
+                                        subField.handleChange(undefined as any)
+                                        return
                                       }
 
-                                      // 3. Batasi sesuai sisa benang (Auto-Clamp yang kita buat sebelumnya)
-                                      if (val > maxBeamingLoss) {
-                                        val = Math.floor(maxBeamingLoss)
+                                      let numVal = Number(val)
+                                      if (isNaN(numVal) || numVal < 0) {
+                                        numVal = 0
                                       }
 
-                                      // 4. Update ke Tanstack Form (pasti number!)
-                                      subField.handleChange(val)
+                                      subField.handleChange(numVal)
                                     }}
                                     className={
                                       isAtLimit
@@ -525,7 +477,7 @@ export const WarpingEntryForm = withForm({
                                     }
                                   />
                                   <InputGroupAddon align="inline-end">
-                                    <span className="text-sm">meter</span>
+                                    <span className="text-sm">m</span>
                                   </InputGroupAddon>
                                 </InputGroup>
                                 {isInvalid ? (
@@ -543,6 +495,188 @@ export const WarpingEntryForm = withForm({
                         }}
                       </form.Field>
                     )}
+
+                    {/* Jumlah Creel */}
+                    {warpingMachine === 'MO_TS' && (
+                      <form.Field name="creelCount">
+                        {(subField) => {
+                          const isInvalid =
+                            subField.state.meta.isTouched &&
+                            subField.state.meta.errors &&
+                            subField.state.meta.errors.length > 0
+
+                          return (
+                            <Field data-invalid={isInvalid}>
+                              <FieldLabel htmlFor={subField.name}>
+                                Jumlah Creel
+                              </FieldLabel>
+                              <FieldContent>
+                                <InputGroup>
+                                  <InputGroupInput
+                                    id={subField.name}
+                                    type="number"
+                                    min="1"
+                                    max="100"
+                                    value={subField.state.value}
+                                    onBlur={subField.handleBlur}
+                                    onChange={(e) => {
+                                      const val = e.target.value
+                                      subField.handleChange(
+                                        val === '' ? 1 : Number(val),
+                                      )
+                                    }}
+                                    placeholder="Masukkan jumlah creel"
+                                  />
+                                  <InputGroupAddon align="inline-end">
+                                    <span className="text-sm">creel</span>
+                                  </InputGroupAddon>
+                                </InputGroup>
+
+                                {isInvalid && (
+                                  <FieldError>
+                                    {subField.state.meta.errors.join(', ')}
+                                  </FieldError>
+                                )}
+                              </FieldContent>
+                            </Field>
+                          )
+                        }}
+                      </form.Field>
+                    )}
+                  </div>
+
+                  <FieldSeparator className="my-2" />
+
+                  <div
+                    className={cn(
+                      'grid grid-cols-2 gap-4 items-end',
+                      isSingleEntry && 'grid-cols-3',
+                    )}
+                  >
+                    {/* Total panjang yang terpakai */}
+                    <form.Field
+                      name="totalLength"
+                      validators={{
+                        onBlur: ({ value }) => {
+                          if (!value || value <= 0) {
+                            return 'Total panjang yang terpakai harus lebih dari 0'
+                          }
+                          return undefined
+                        },
+                      }}
+                    >
+                      {(subField) => {
+                        const isInvalid =
+                          subField.state.meta.isTouched &&
+                          subField.state.meta.errors &&
+                          subField.state.meta.errors.length > 0
+
+                        return (
+                          <Field data-invalid={isInvalid}>
+                            <FieldLabel htmlFor={subField.name}>
+                              Total Panjang Yang Terpakai
+                            </FieldLabel>
+                            <FieldContent>
+                              <InputGroup>
+                                <InputGroupInput
+                                  id={subField.name}
+                                  type="number"
+                                  min="1"
+                                  max="1000000"
+                                  value={subField.state.value}
+                                  onBlur={subField.handleBlur}
+                                  onChange={(e) => {
+                                    const val = e.target.value
+                                    subField.handleChange(
+                                      val === '' ? 0 : Number(val),
+                                    )
+                                  }}
+                                  placeholder="Masukkan total panjang yang terpakai"
+                                  className="bg-background font-jetbrains-mono text-primary cursor-not-allowed"
+                                  readOnly
+                                />
+                                <InputGroupAddon align="inline-end">
+                                  <span className="text-sm">m</span>
+                                </InputGroupAddon>
+                              </InputGroup>
+                              {isInvalid && (
+                                <FieldError>
+                                  {subField.state.meta.errors.join(', ')}
+                                </FieldError>
+                              )}
+                            </FieldContent>
+                          </Field>
+                        )
+                      }}
+                    </form.Field>
+
+                    {isSingleEntry && (
+                      <div className="rounded-lg space-y-3">
+                        <FieldLabel>Sisa Panjang Benang</FieldLabel>
+                        <div
+                          className={cn(
+                            'px-3 py-2 bg-background rounded-lg flex justify-between items-center font-jetbrains-mono text-sm',
+                            remainder < 100
+                              ? 'text-destructive'
+                              : 'text-primary',
+                          )}
+                        >
+                          <span>{remainder}</span>
+                          <span>m</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Kapasitas Warp */}
+                    {warpingMachine === 'MO_TS' && (
+                      <div className="rounded-lg space-y-3">
+                        <FieldLabel>Kapasitas Warp</FieldLabel>
+                        <div className="px-3 py-2 bg-background rounded-lg flex items-center">
+                          <span className="font-jetbrains-mono text-sm text-primary">
+                            {warpCapacity != null
+                              ? warpCapacity.toFixed(2)
+                              : '-'}{' '}
+                            KG
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Lebar per Section */}
+                    {warpingMachine === 'BENN_KM' && (
+                      <div className="rounded-lg space-y-3">
+                        <FieldLabel>Lebar per Section</FieldLabel>
+                        <div className="px-3 py-2 bg-background rounded-lg flex justify-between items-center font-jetbrains-mono text-sm text-primary">
+                          <span>{sectionWidth}</span>
+                          <span>mm</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Kapasitas Beam */}
+                    <div className="rounded-lg space-y-3">
+                      <FieldLabel>Kapasitas Beam</FieldLabel>
+                      <div
+                        className={cn(
+                          'px-3 py-2 bg-background rounded-lg flex justify-between items-center font-jetbrains-mono text-sm',
+                          beamCapacity > 10.2
+                            ? 'text-destructive'
+                            : 'text-primary',
+                        )}
+                      >
+                        <span>{beamCapacity.toFixed(1)}</span>
+                        <span>KG/inch</span>
+                      </div>
+                    </div>
+
+                    {/* Kebutuhan Lusi */}
+                    <div className="rounded-lg space-y-3">
+                      <FieldLabel>Kebutuhan Lusi</FieldLabel>
+                      <div className="px-3 py-2 bg-background rounded-lg flex justify-between items-center font-jetbrains-mono text-sm text-primary">
+                        <span>{warpYarnRequirement.toFixed(2)}</span>
+                        <span>Bale</span>
+                      </div>
+                    </div>
                   </div>
                 </Tabs>
               </Field>

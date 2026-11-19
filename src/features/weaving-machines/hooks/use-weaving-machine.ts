@@ -94,7 +94,7 @@ export const useWeavingMachineMutation = () => {
   })
 
   const deleteManyMutation = useMutation({
-    mutationFn: async (data: { ids: string[] }) => {
+    mutationFn: async (data: { ids: Array<string> }) => {
       return Api.deleteManyWeavingMachines({ data })
     },
     onSuccess: (result) => {

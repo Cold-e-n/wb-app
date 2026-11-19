@@ -1,17 +1,25 @@
-import { useYarn } from '@/features/yarns/hooks/use-yarn'
 import { Combobox } from './combobox'
+import type { YarnFilter } from '@/types/Yarn'
+import { useYarn } from '@/features/yarns/hooks/use-yarn'
 
 export const YarnCombobox = ({
   value,
   fieldName,
+  filter,
+  valueBy,
   onChange,
 }: {
   value?: string
   fieldName?: string
+  filter?: YarnFilter
+  valueBy?: 'id' | 'slug'
   onChange?: (value: string) => void
 }) => {
-  const { data: yarns, isLoading, error } = useYarn()
-  const items = yarns?.map((yarn) => ({ value: yarn.id, label: yarn.name }))
+  const { data: yarns, isLoading, error } = useYarn(filter)
+  const items = yarns?.map((yarn) => ({
+    value: valueBy === 'slug' ? yarn.slug : yarn.id,
+    label: yarn.name,
+  }))
 
   return (
     <Combobox

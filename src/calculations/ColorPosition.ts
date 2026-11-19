@@ -1,4 +1,4 @@
-import type {ColorPositionWithRelations} from '@/types/ColorPosition';
+import type { ColorPositionWithRelations } from '@/types/ColorPosition'
 
 /**
  * Representasi data per seksi hasil kalkulasi.
@@ -9,8 +9,8 @@ import type {ColorPositionWithRelations} from '@/types/ColorPosition';
  * - splitContinue: seksi ini menerima lanjutan (benang kedua) dari seksi sebelumnya.
  */
 export interface SectionData {
-  topRow: number[]
-  bottomRow: number[]
+  topRow: Array<number>
+  bottomRow: Array<number>
   splitStart: boolean
   splitContinue: boolean
 }
@@ -85,12 +85,15 @@ export class ColorPositionCalculator {
    */
   public calculate(): Array<SectionData> {
     const { sections } = this.data.fabricContent
-    const results: Array<SectionData> = Array.from({ length: sections }, () => ({
-      topRow: [],
-      bottomRow: [],
-      splitStart: false,
-      splitContinue: false,
-    }))
+    const results: Array<SectionData> = Array.from(
+      { length: sections },
+      () => ({
+        topRow: [],
+        bottomRow: [],
+        splitStart: false,
+        splitContinue: false,
+      }),
+    )
     this.sectionMarkerWidths = Array.from({ length: sections }, () => [])
 
     this.placeInColors(results)
@@ -164,7 +167,10 @@ export class ColorPositionCalculator {
    * @param markerWidths Array lebar marker yang sudah ditempatkan di seksi tersebut.
    * @returns number.
    */
-  private calculateUsedThreads(gaps: Array<number>, markerWidths: Array<number>): number {
+  private calculateUsedThreads(
+    gaps: Array<number>,
+    markerWidths: Array<number>,
+  ): number {
     return (
       gaps.reduce((acc, g) => acc + g, 0) +
       markerWidths.reduce((acc, w) => acc + w, 0)
@@ -245,7 +251,7 @@ export class ColorPositionCalculator {
           // spaceAfterFirstThread = spaceAfterGap - 1 (1 untuk benang pertama)
           const spaceAfterFirstThread = spaceAfterGap - 1
 
-          section.topRow.push(gapToNextColor)          // gap sebelum benang pertama
+          section.topRow.push(gapToNextColor) // gap sebelum benang pertama
           section.bottomRow.push(spaceAfterFirstThread) // sisa ruang setelah benang pertama
           section.splitStart = true
           markerWidths.push(1) // hanya benang pertama (1 thread)

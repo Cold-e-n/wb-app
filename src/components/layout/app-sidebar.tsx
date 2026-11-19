@@ -11,7 +11,6 @@ import {
 } from '../ui/sidebar'
 import { sidebarData } from './data/sidebar-data'
 
-
 export const AppSidebar = ({
   ...props
 }: React.ComponentProps<typeof Sidebar>) => {
@@ -58,7 +57,11 @@ export const AppSidebar = ({
                       }}
                       className="flex items-center gap-2"
                     >
-                      {item.icon && <item.icon className="h-4 w-4" />}
+                      {item.icon && (
+                        <item.icon
+                          className={`h-4 w-4 ${item.iconClassName ?? ''}`}
+                        />
+                      )}
                       <span>{item.title}</span>
                     </Link>
                   </SidebarMenuButton>

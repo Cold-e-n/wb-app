@@ -1,7 +1,7 @@
 import { BookSearch, Pencil, Trash2 } from 'lucide-react'
 import { useColorPositionsContext } from '../color-positions-provider'
 import type { Row } from '@tanstack/react-table'
-import type {ColorPositionWithRelations} from '@/types/ColorPosition';
+import type { ColorPositionWithRelations } from '@/types/ColorPosition'
 import { DataTableRowActions } from '@/components/data-table/row-actions'
 
 type ColorPositionsTableRowActionsProps<TData> = {

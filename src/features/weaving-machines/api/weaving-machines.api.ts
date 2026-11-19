@@ -58,7 +58,7 @@ export const createWeavingMachines = createServerFn({
     try {
       const machinesToCreate = data.WeavingMachines.map((machine) => ({
         name: machine.name,
-        slug: createSlug(machine.name),
+        slug: createSlug(`${machine.name.split(' ')[0]}-${machine.width}`),
         width: machine.width,
         type: machine.type,
       }))
@@ -71,7 +71,7 @@ export const createWeavingMachines = createServerFn({
     } catch (error) {
       console.error('Failed to create weaving machines:', error)
       throw new Error(
-        'Gagal menambahkan mesin weaving. Pastikan nama belum digunakan.',
+        'Gagal menambahkan mesin weaving. Pastikan kombinasi tipe dan lebar belum digunakan.',
       )
     }
   })
@@ -86,7 +86,7 @@ export const updateWeavingMachine = createServerFn({
         where: { id: data.id },
         data: {
           name: data.name,
-          slug: createSlug(data.name),
+          slug: createSlug(`${data.name.split(' ')[0]}-${data.width}`),
           width: data.width,
           type: data.type,
         },
@@ -96,7 +96,7 @@ export const updateWeavingMachine = createServerFn({
     } catch (error) {
       console.error('Failed to update weaving machine:', error)
       throw new Error(
-        'Gagal mengupdate mesin weaving. Pastikan nama belum digunakan.',
+        'Gagal mengupdate mesin weaving. Pastikan kombinasi tipe dan lebar belum digunakan.',
       )
     }
   })

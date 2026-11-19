@@ -2,9 +2,8 @@ import { createFileRoute } from '@tanstack/react-router'
 import type { FabricSpecWithRelation } from '@/types/FabricSpec'
 import { getFabricSpecsQueryOptions } from '@/features/fabric-specs/hooks/use-fabric-specs'
 
-import { FabricSpecs } from '@/features/fabric-specs'
+import { FabricSpecs, FabricSpecsProvider } from '@/features/fabric-specs'
 import { ErrorFallback } from '@/components/error-boundary'
-import { FabricSpecsProvider } from '@/features/fabric-specs'
 
 const RouteComponent = () => {
   const { fabricSpecs } = Route.useLoaderData()

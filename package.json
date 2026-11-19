@@ -64,6 +64,7 @@
     "@tanstack/react-table": "^8.21.3",
     "@tanstack/router-plugin": "^1.164.0",
     "@tanstack/zod-form-adapter": "^0.42.1",
+    "@types/xlsx-populate": "git+https://github.com/JanLoebel/types-xlsx-populate.git",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -72,7 +73,7 @@
     "embla-carousel-react": "^8.6.0",
     "faker-js": "^1.0.0",
     "input-otp": "^1.4.2",
-    "lucide-react": "^0.561.0",
+    "lucide-react": "^1.31.0",
     "next-themes": "^0.4.6",
     "nitro": "latest",
     "prettier": "^3.8.1",
@@ -89,6 +90,7 @@
     "tailwindcss": "^4.2.1",
     "vaul": "^1.1.2",
     "vite-tsconfig-paths": "^6.1.1",
+    "xlsx-populate": "^1.21.0",
     "zod": "^4.3.6"
   },
   "devDependencies": {
@@ -109,6 +111,7 @@
     "typescript": "^5.9.3",
     "vinxi": "^0.5.11",
     "vite": "^7.3.1",
+    "vite-plugin-static-copy": "^4.1.1",
     "vitest": "^3.2.4",
     "web-vitals": "^5.1.0"
   },

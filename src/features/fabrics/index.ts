@@ -1,1 +1,1 @@
-export { Fabrics } from './components/fabrics';
+export { Fabrics } from './components/fabrics'

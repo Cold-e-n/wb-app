@@ -11,6 +11,7 @@ import {
 } from '@tanstack/react-table'
 import { rankItem } from '@tanstack/match-sorter-utils'
 import { getRouteApi } from '@tanstack/react-router'
+import { useWeavingMachineMutation } from '../../hooks/use-weaving-machine'
 import { columns } from './weaving-machines-table-columns'
 import type {
   FilterFn,
@@ -32,7 +33,6 @@ import {
 import { DataTablePagination } from '@/components/data-table/pagination'
 import { DataTableToolbar } from '@/components/data-table/toolbar'
 import { DataTableBulkActions } from '@/components/data-table/bulk-actions'
-import { useWeavingMachineMutation } from '../../hooks/use-weaving-machine'
 
 interface WeavingMachinesTableProps {
   data: Array<WeavingMachine>

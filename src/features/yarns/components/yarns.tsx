@@ -20,9 +20,7 @@ export const Yarns = ({ data }: YarnsProps) => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="space-y-3">
             <h1 className="text-2xl font-bold tracking-tight">Benang</h1>
-            <p className="text-muted-foreground">
-              Data benang yang digunakan.
-            </p>
+            <p className="text-muted-foreground">Data benang yang digunakan.</p>
           </div>
 
           <div className="flex gap-2">

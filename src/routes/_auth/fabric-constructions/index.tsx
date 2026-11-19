@@ -10,7 +10,9 @@ const RouteComponent = () => {
 
   return (
     <FabricConstructions
-      data={fabricConstructions as unknown as Array<FabricConstructionWithRelation>}
+      data={
+        fabricConstructions as unknown as Array<FabricConstructionWithRelation>
+      }
     />
   )
 }

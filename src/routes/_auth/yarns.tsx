@@ -17,9 +17,8 @@ const RouteComponent = () => {
 
 export const Route = createFileRoute('/_auth/yarns')({
   loader: async ({ context }) => {
-    const yarns = await context.queryClient.ensureQueryData(
-      getYarnsQueryOptions,
-    )
+    const yarns =
+      await context.queryClient.ensureQueryData(getYarnsQueryOptions)
 
     return { yarns }
   },

@@ -7,22 +7,20 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
-  useReactTable
+  useReactTable,
 } from '@tanstack/react-table'
 import { rankItem } from '@tanstack/match-sorter-utils'
 import { getRouteApi } from '@tanstack/react-router'
-import {
-  
-  colorLayoutTableColumns as columns
-} from './color-layout-table-columns'
-import type {ColorLayoutWithFabric} from './color-layout-table-columns';
+import { useColorLayoutMutation } from '../../hooks/use-color-layout'
+import { colorLayoutTableColumns as columns } from './color-layout-table-columns'
+import type { ColorLayoutWithFabric } from './color-layout-table-columns'
 import type {
   FilterFn,
   SortingState,
-  VisibilityState} from '@tanstack/react-table';
+  VisibilityState,
+} from '@tanstack/react-table'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 import { DataTableBulkActions } from '@/components/data-table/bulk-actions'
-import { useColorLayoutMutation } from '../../hooks/use-color-layout'
 
 import {
   Table,
@@ -193,7 +191,7 @@ export const ColorLayoutTable = ({ data }: ColorLayoutTableProps) => {
         </Table>
       </div>
 
-      <DataTablePagination table={table} className="mt-auto" />
+      <DataTablePagination table={table} />
       <DataTableBulkActions
         table={table}
         onDelete={(rows) => {

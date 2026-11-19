@@ -7,19 +7,20 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
-  useReactTable
+  useReactTable,
 } from '@tanstack/react-table'
 import { rankItem } from '@tanstack/match-sorter-utils'
 import { getRouteApi } from '@tanstack/react-router'
+import { useFabricsMutation } from '../../hooks/use-fabric'
 import { fabricsTableColumns as columns } from './fabrics-table-columns'
 import type {
   FilterFn,
   SortingState,
-  VisibilityState} from '@tanstack/react-table';
-import type {Fabric} from '@/types/Fabric';
+  VisibilityState,
+} from '@tanstack/react-table'
+import type { Fabric } from '@/types/Fabric'
 import { cn } from '@/lib/utils'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
-
 
 import {
   Table,
@@ -32,7 +33,6 @@ import {
 import { DataTablePagination } from '@/components/data-table/pagination'
 import { DataTableToolbar } from '@/components/data-table/toolbar'
 import { DataTableBulkActions } from '@/components/data-table/bulk-actions'
-import { useFabricsMutation } from '../../hooks/use-fabric'
 
 type FabricsTableProps = {
   data: Array<Fabric>
@@ -51,7 +51,7 @@ const fuzzyFilter: FilterFn<Fabric> = (row, columnId, value, addMeta) => {
   return itemRank.passed
 }
 
-const route = getRouteApi('/_auth/fabrics/')
+const route = getRouteApi('/_auth/fabrics')
 
 export const FabricsTable = ({ data }: FabricsTableProps) => {
   const [rowSelection, setRowSelection] = React.useState({})
@@ -73,7 +73,7 @@ export const FabricsTable = ({ data }: FabricsTableProps) => {
     navigate: route.useNavigate(),
     pagination: {
       defaultPage: 1,
-      defaultPageSize: 10,
+      defaultPageSize: 50,
     },
     globalFilter: {
       enabled: true,
@@ -124,9 +124,9 @@ export const FabricsTable = ({ data }: FabricsTableProps) => {
         viewOptions={false}
       />
 
-      <div className="border rounded-md overflow-auto">
+      <div className="border rounded-md max-h-[70vh] overflow-auto [&>div]:overflow-visible">
         <Table>
-          <TableHeader>
+          <TableHeader className="bg-background sticky top-0 z-10">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
@@ -186,7 +186,7 @@ export const FabricsTable = ({ data }: FabricsTableProps) => {
         </Table>
       </div>
 
-      <DataTablePagination table={table} className="mt-auto" />
+      <DataTablePagination table={table} />
       <DataTableBulkActions
         table={table}
         onDelete={(rows) => {

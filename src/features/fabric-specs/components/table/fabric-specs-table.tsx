@@ -11,6 +11,7 @@ import {
 } from '@tanstack/react-table'
 import { rankItem } from '@tanstack/match-sorter-utils'
 import { getRouteApi } from '@tanstack/react-router'
+import { useFabricSpecMutation } from '../../hooks/use-fabric-specs'
 import { columns } from './fabric-specs-table-columns'
 import type { FabricSpecWithRelation } from '@/types/FabricSpec'
 import type {
@@ -30,7 +31,6 @@ import {
 import { DataTablePagination } from '@/components/data-table/pagination'
 import { DataTableToolbar } from '@/components/data-table/toolbar'
 import { DataTableBulkActions } from '@/components/data-table/bulk-actions'
-import { useFabricSpecMutation } from '../../hooks/use-fabric-specs'
 
 type FabricSpecsTableProps = {
   data: Array<FabricSpecWithRelation>
@@ -69,7 +69,7 @@ export const FabricSpecsTable = ({ data }: FabricSpecsTableProps) => {
     navigate: route.useNavigate(),
     pagination: {
       defaultPage: 1,
-      defaultPageSize: 10,
+      defaultPageSize: 50,
     },
     globalFilter: {
       enabled: true,
@@ -164,9 +164,9 @@ export const FabricSpecsTable = ({ data }: FabricSpecsTableProps) => {
         ]}
       />
 
-      <div className="border rounded-md overflow-auto">
+      <div className="border rounded-md max-h-[70vh] overflow-auto [&>div]:overflow-visible">
         <Table>
-          <TableHeader>
+          <TableHeader className="bg-background sticky top-0 z-10">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
@@ -213,7 +213,7 @@ export const FabricSpecsTable = ({ data }: FabricSpecsTableProps) => {
         </Table>
       </div>
 
-      <DataTablePagination table={table} className="mt-auto" />
+      <DataTablePagination table={table} />
       <DataTableBulkActions
         table={table}
         onDelete={(rows) => {

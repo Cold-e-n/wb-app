@@ -1,9 +1,10 @@
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import type { ClassValue } from 'clsx'
-import type { ColorContent } from '@/types/ColorLayout'
+import type { FabricConstructionWithRelation } from '@/types/FabricConstruction'
+import { specSnapshotSchema } from '@/types/FabricConstruction'
 
-export function cn(...inputs: ClassValue[]) {
+export function cn(...inputs: Array<ClassValue>) {
   return twMerge(clsx(inputs))
 }
 
@@ -72,83 +73,6 @@ export function getPageNumbers(currentPage: number, totalPages: number) {
   return rangeWithDots
 }
 
-export const getColorClass = (colorName: string | undefined): string => {
-  if (!colorName) return 'text-gray-900'
-  const name = colorName.toUpperCase()
-  if (name.includes('RED')) return 'text-red-500'
-  if (name.includes('BLACK')) return 'text-black'
-  if (name.includes('GREEN')) return 'text-green-500'
-  if (name.includes('BLUE')) return 'text-blue-500'
-  if (name.includes('YELLOW')) return 'text-yellow-500'
-  if (name.includes('ORANGE')) return 'text-orange-500'
-  if (name.includes('PURPLE')) return 'text-purple-500'
-  if (name.includes('PINK')) return 'text-pink-500'
-  if (name.includes('BROWN')) return 'text-amber-800'
-  if (name.includes('GRAY') || name.includes('GREY')) return 'text-gray-500'
-  if (name.includes('WHITE')) return 'text-slate-300'
-  if (name.includes('NAVY')) return 'text-blue-900'
-  if (name.includes('TURQ') || name.includes('CYAN')) return 'text-cyan-500'
-  if (name.includes('TEAL')) return 'text-teal-500'
-  if (name.includes('LIME')) return 'text-lime-500'
-  if (name.includes('ROSE')) return 'text-rose-500'
-  if (name.includes('EMERALD')) return 'text-emerald-500'
-  if (name.includes('VIOLET')) return 'text-violet-500'
-  if (name.includes('GOLD')) return 'text-yellow-600'
-  if (name.includes('SILVER')) return 'text-slate-400'
-  return 'text-gray-900'
-}
-
-export const getColorClassById = (
-  colorId: string,
-  colorMap: Map<string, string>,
-) => {
-  if (!colorId) return 'text-gray-900'
-  let colorName = colorMap.get(colorId)
-  if (!colorName) colorName = colorId
-  return getColorClass(colorName)
-}
-
-export const getArrowColorClass = (
-  markerIdx: number,
-  arrowIdx: number,
-  colorMap: Map<string, string>,
-  colorContent: ColorContent,
-) => {
-  const { IN, OUT, color, colorCount } = colorContent
-  const inCount = IN?.count ?? 0
-  let colorIdx: string | undefined
-
-  if (markerIdx < inCount) {
-    // IN markers are sequential: each marker index maps to its color array index
-    colorIdx = IN?.color?.[markerIdx] || IN?.color?.[0]
-  } else if (markerIdx < inCount + colorCount) {
-    // Regular markers: use arrowIdx for pairs/triples
-    colorIdx = color?.[arrowIdx] || color?.[0]
-  } else {
-    // OUT markers are sequential: index relative to start of OUT section
-    const outMarkerIdx = markerIdx - (inCount + colorCount)
-    colorIdx = OUT?.color?.[outMarkerIdx] || OUT?.color?.[0]
-  }
-
-  return getColorClassById(colorIdx ?? '', colorMap)
-}
-
-export const isEdgeMarker = (
-  markerIdx: number,
-  colorContent: ColorContent,
-): boolean => {
-  const { type: layoutType, edgeTriple, IN, colorCount } = colorContent
-  const inCount = IN?.count ?? 0
-  const regularIdx = markerIdx - inCount
-
-  if (!edgeTriple || layoutType !== 'double') return false
-  return regularIdx === 0 || regularIdx === colorCount - 1
-}
-
-export const isColorLayoutId = (value: string | null | undefined): boolean => {
-  return !!value && /^c[a-z0-9]{24,}$/i.test(value)
-}
-
 export const incrementMachineName = (name: string): string => {
   const match = name.match(/^(.*?)(\d+)$/)
 
@@ -164,78 +88,6 @@ export const incrementMachineName = (name: string): string => {
   }
 
   return `${prefix}${nextNumber}`
-}
-
-export const colorInfo = (
-  colorContent: ColorContent | undefined | null,
-  colorMap: Map<string, string>,
-  isOrder?: boolean,
-): string => {
-  if (!colorContent) return ''
-
-  const { IN, OUT, colorCount, color = [], type, edgeTriple } = colorContent
-
-  const getColorName = (colorId: string) => {
-    return colorMap.get(colorId) || colorId || '...'
-  }
-
-  const parts: string[] = []
-
-  if (type === 'double') {
-    const isSameColor = color.length === 2 && color[0] === color[1]
-
-    if (isOrder) {
-      // isOrder: tampilkan nama warna saja dipisah " & ", tanpa colorCount
-      if (isSameColor) {
-        parts.push(getColorName(color[0]))
-      } else {
-        const colorParts: string[] = []
-        if (color[0]) colorParts.push(getColorName(color[0]))
-        if (color[1]) colorParts.push(getColorName(color[1]))
-        parts.push(colorParts.join(' & '))
-      }
-    } else {
-      if (isSameColor) {
-        parts.push(`${getColorName(color[0])} Double ${colorCount} Helai`)
-      } else {
-        const colorParts: string[] = []
-        if (color[0]) colorParts.push(getColorName(color[0]))
-        if (color[1]) colorParts.push(getColorName(color[1]))
-        parts.push(`${colorParts.join(' + ')} ${colorCount} Helai`)
-      }
-    }
-
-    if (edgeTriple) {
-      parts.push(`Triple ${getColorName(edgeTriple.color)}`)
-    }
-  } else {
-    const firstColor = color[0] ? getColorName(color[0]) : ''
-    // isOrder: tanpa colorCount
-    parts.push(isOrder ? firstColor : `${firstColor} ${colorCount} Helai`)
-  }
-
-  if (IN) {
-    const inColors = IN.color.map(getColorName).filter(Boolean)
-    parts.push(`IN ${IN.count} Helai (${inColors.join(' + ')})`)
-  }
-
-  if (OUT) {
-    // Sembunyikan nama warna OUT hanya kalau semua warna OUT sama dengan warna utama (color[0])
-    const mainColor = color[0]
-    const allOutSameAsMain =
-      mainColor !== undefined &&
-      OUT.color.length > 0 &&
-      OUT.color.every((c) => c === mainColor)
-
-    if (allOutSameAsMain) {
-      parts.push(`OUT ${OUT.count} Helai`)
-    } else {
-      const outColors = OUT.color.map(getColorName).filter(Boolean)
-      parts.push(`OUT ${OUT.count} Helai (${outColors.join(' + ')})`)
-    }
-  }
-
-  return parts.join(' + ')
 }
 
 /**
@@ -295,8 +147,218 @@ export const getWeavingMachineLabel = (machine: {
   let processedType = machine.type
   if (machine.width !== 380) {
     processedType = 'ZAX'
+  } else if (machine.type !== 'ZAX-9100') {
+    processedType = 'ZAX'
   } else {
     processedType = machine.type.replace(/\(.*?\)/g, '').trim()
   }
+
+  if (machine.type === 'PICANOL') {
+    processedType = 'PICANOL'
+  }
+
   return `${machine.name} (${machine.width}) ${processedType}`
+}
+
+/**
+ *
+ * @param id
+ * @returns
+ */
+export const getWarpingMachineLabel = (id: string) => {
+  return id === 'BENN_KM' ? 'BENN/KM' : 'MO/TS'
+}
+
+/**
+ *
+ * @param fabricName
+ * @returns
+ */
+export const isCB = (fabricName: string) => {
+  return ['(CB)', 'TB2012-', 'TB3012-', 'OEMB'].some((pattern) =>
+    fabricName.includes(pattern),
+  )
+}
+
+/**
+ *
+ * @param fabricName
+ * @returns
+ */
+export const isHSM = (fabricName: string) => {
+  return ['(H)', '(LLL)', '(L)'].some((pattern) => fabricName.includes(pattern))
+}
+
+/**
+ *
+ * @param fabricName
+ * @returns
+ */
+export const isDoubleFabric = (fabricName: string) => {
+  return ['(DBL)', '[DBL]'].some((pattern) => fabricName.includes(pattern))
+}
+
+/**
+ *
+ * @param fabricName
+ * @returns
+ */
+export const isDayUsa = (fabricName: string) => {
+  return ['RF7122-', 'RF7123'].some((pattern) => fabricName.includes(pattern))
+}
+
+/**
+ *
+ * @param fabricName
+ * @param width
+ * @returns
+ */
+export const normalizeFabricWidth = (fabricName: string, width: number) => {
+  let normalizedWidth = ''
+  if (isCB(fabricName) || isDayUsa(fabricName)) {
+    normalizedWidth = `${(width / 25.4).toFixed(0)}"`
+  } else if (isHSM(fabricName) || fabricName.includes('CPY-')) {
+    normalizedWidth = `${width}mm`
+  } else {
+    normalizedWidth = `${width / 10}cm`
+  }
+
+  return normalizedWidth
+}
+
+/**
+ *
+ * @param fabricName
+ * @param length
+ * @returns
+ */
+export const normalizeFabricLength = (fabricName: string, length: number) => {
+  let normalizedLength = ''
+  if (isDayUsa(fabricName)) {
+    normalizedLength = `${(length / 0.9144).toFixed(0)}y`
+  } else {
+    normalizedLength = `${length.toLocaleString('en-US')}m`
+  }
+
+  return normalizedLength
+}
+
+/**
+ *
+ * @param fabricConstruction
+ * @returns
+ */
+export const getBeamWidthInch = (
+  fabricConstruction: FabricConstructionWithRelation,
+) => {
+  const { fabricSpec } = fabricConstruction
+  const spec = fabricConstruction.specSnapshot
+    ? specSnapshotSchema.parse(fabricConstruction.specSnapshot)
+    : null
+
+  const effectiveFringe = spec?.fringe ?? fabricSpec.fringe ?? 0
+  const effectiveReedNo = spec?.reedNo ?? fabricSpec.reedNo
+  const effectiveReedWidth = spec?.reedWidth ?? fabricSpec.reedWidth
+
+  if (effectiveFringe === 0) {
+    return Number(fabricConstruction.beamWidth / 25.4).toFixed(2)
+  }
+
+  const fringeWidthValue = fringeWidth({
+    fringe: effectiveFringe,
+    reedNo: String(effectiveReedNo),
+  })
+
+  return Number(effectiveReedWidth + fringeWidthValue * 2 + 0.474 * 2).toFixed(
+    2,
+  )
+}
+
+/**
+ *
+ * @param construction
+ * @param rollCount
+ * @returns
+ */
+export const formatFabricSpec = (
+  construction: FabricConstructionWithRelation,
+  rollCount: number,
+) => {
+  const spec = construction.fabricSpec
+  const effectiveRollCount = isDoubleFabric(spec.fabric.name)
+    ? rollCount * 2
+    : rollCount
+
+  const width = normalizeFabricWidth(spec.fabric.name, spec.width)
+  const length = normalizeFabricLength(spec.fabric.name, spec.length)
+
+  return `${width} x ${length} x ${effectiveRollCount}R`
+}
+
+/**
+ * Extracts the yarn Ne (English Cotton Count) from yarn name.
+ * Format: [numerator]/[denominator]
+ * @param yarnName - The name of the yarn.
+ * @returns number or null
+ */
+export const getNeYarn = (yarnName: string): number | null => {
+  const match =
+    yarnName.match(/^(\d+)\/(\d+)/) ?? yarnName.match(/(\d+)\/(\d+)/)
+  if (!match) return null
+
+  const numerator = Number(match[1])
+  const denominator = Number(match[2])
+
+  if (numerator === 0) return null
+
+  return numerator / denominator
+}
+
+/**
+ * Extracts the inverted Ne from yarn name.
+ * @param yarnName - The name of the yarn.
+ * @returns number or null
+ */
+export const getInvertNeYarn = (yarnName: string): number | null => {
+  const match = yarnName.match(/^(\d+)\/(\d+)/)
+  if (!match) return null
+
+  const numerator = Number(match[1])
+  const denominator = Number(match[2])
+
+  if (numerator === 0) return null
+
+  return denominator / numerator
+}
+
+/**
+ * Calculates the cone weight based on cone length and yarn name.
+ * Formula: length / 2.2 / 840 / Ne / 0.9144
+ * @param coneLength - The length of the cone.
+ * @param yarnName - The name of the yarn.
+ * @returns number
+ */
+export const getConeWeight = ({
+  coneLength,
+  yarnName,
+}: {
+  coneLength: number
+  yarnName: string
+}): number => {
+  const ne =
+    yarnName !== '150/1-48 PE MUTU GADING TEX' ? getNeYarn(yarnName) : 34.4
+  if (!ne || !coneLength) return 0
+
+  return Number(coneLength / 2.2 / 840 / ne / 0.9144)
+}
+
+/**
+ * 
+ * @param yarnName 
+ * @returns 
+ */
+export const getDtexYarn = (yarnName: string) => {
+  const ne = getNeYarn(yarnName)
+  if (!ne) return 0
+  return (590.54 / ne) * 10
 }

@@ -15,20 +15,32 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as GuestSignInRouteImport } from './routes/_guest/sign-in'
 import { Route as AuthYarnsRouteImport } from './routes/_auth/yarns'
 import { Route as AuthWeavingMachinesRouteImport } from './routes/_auth/weaving-machines'
+import { Route as AuthFabricsRouteImport } from './routes/_auth/fabrics'
 import { Route as AuthDashboardRouteImport } from './routes/_auth/dashboard'
-import { Route as AuthColorRouteImport } from './routes/_auth/color'
-import { Route as AuthFabricsIndexRouteImport } from './routes/_auth/fabrics/index'
+import { Route as AuthColorsRouteImport } from './routes/_auth/colors'
+import { Route as AuthWeftConsumptionRouteRouteImport } from './routes/_auth/weft-consumption/route'
+import { Route as AuthWeftConsumptionIndexRouteImport } from './routes/_auth/weft-consumption/index'
+import { Route as AuthProcessDataIndexRouteImport } from './routes/_auth/process-data/index'
+import { Route as AuthInstructionsOrderIndexRouteImport } from './routes/_auth/instructions-order/index'
 import { Route as AuthFabricSpecsIndexRouteImport } from './routes/_auth/fabric-specs/index'
 import { Route as AuthFabricConstructionsIndexRouteImport } from './routes/_auth/fabric-constructions/index'
 import { Route as AuthColorPositionsIndexRouteImport } from './routes/_auth/color-positions/index'
 import { Route as AuthColorLayoutsIndexRouteImport } from './routes/_auth/color-layouts/index'
+import { Route as ApiInstructionsOrderExportExcelRouteImport } from './routes/api/instructions-order/export-excel'
+import { Route as AuthWeftConsumptionRequirementsRouteImport } from './routes/_auth/weft-consumption/requirements'
+import { Route as AuthProcessDataAddNewRouteImport } from './routes/_auth/process-data/add-new'
+import { Route as AuthInstructionsOrderPrintRouteImport } from './routes/_auth/instructions-order/print'
+import { Route as AuthInstructionsOrderAddNewRouteImport } from './routes/_auth/instructions-order/add-new'
 import { Route as AuthFabricSpecsAddNewRouteImport } from './routes/_auth/fabric-specs/add-new'
 import { Route as AuthFabricConstructionsAddNewRouteImport } from './routes/_auth/fabric-constructions/add-new'
 import { Route as AuthColorLayoutsAddNewRouteImport } from './routes/_auth/color-layouts/add-new'
-import { Route as AuthFabricSpecsFabricSpecIdIndexRouteImport } from './routes/_auth/fabric-specs/$fabricSpecId/index'
+import { Route as AuthWeftConsumptionStockCardIndexRouteImport } from './routes/_auth/weft-consumption/stock-card/index'
+import { Route as AuthInstructionsOrderIdIndexRouteImport } from './routes/_auth/instructions-order/$id/index'
 import { Route as AuthFabricConstructionsFabricConstructionIdIndexRouteImport } from './routes/_auth/fabric-constructions/$fabricConstructionId/index'
 import { Route as AuthColorPositionsColorPositionIdIndexRouteImport } from './routes/_auth/color-positions/$colorPositionId/index'
 import { Route as AuthColorLayoutsColorLayoutIdIndexRouteImport } from './routes/_auth/color-layouts/$colorLayoutId/index'
+import { Route as AuthWeftConsumptionStockCardSlugRouteImport } from './routes/_auth/weft-consumption/stock-card/$slug'
+import { Route as AuthInstructionsOrderIdEditRouteImport } from './routes/_auth/instructions-order/$id/edit'
 import { Route as AuthFabricSpecsFabricSpecIdEditRouteImport } from './routes/_auth/fabric-specs/$fabricSpecId/edit'
 import { Route as AuthFabricConstructionsFabricConstructionIdEditRouteImport } from './routes/_auth/fabric-constructions/$fabricConstructionId/edit'
 import { Route as AuthColorPositionsColorPositionIdEditRouteImport } from './routes/_auth/color-positions/$colorPositionId/edit'
@@ -62,21 +74,44 @@ const AuthWeavingMachinesRoute = AuthWeavingMachinesRouteImport.update({
   path: '/weaving-machines',
   getParentRoute: () => AuthRouteRoute,
 } as any)
+const AuthFabricsRoute = AuthFabricsRouteImport.update({
+  id: '/fabrics',
+  path: '/fabrics',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
 const AuthDashboardRoute = AuthDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
   getParentRoute: () => AuthRouteRoute,
 } as any)
-const AuthColorRoute = AuthColorRouteImport.update({
-  id: '/color',
-  path: '/color',
+const AuthColorsRoute = AuthColorsRouteImport.update({
+  id: '/colors',
+  path: '/colors',
   getParentRoute: () => AuthRouteRoute,
 } as any)
-const AuthFabricsIndexRoute = AuthFabricsIndexRouteImport.update({
-  id: '/fabrics/',
-  path: '/fabrics/',
+const AuthWeftConsumptionRouteRoute =
+  AuthWeftConsumptionRouteRouteImport.update({
+    id: '/weft-consumption',
+    path: '/weft-consumption',
+    getParentRoute: () => AuthRouteRoute,
+  } as any)
+const AuthWeftConsumptionIndexRoute =
+  AuthWeftConsumptionIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthWeftConsumptionRouteRoute,
+  } as any)
+const AuthProcessDataIndexRoute = AuthProcessDataIndexRouteImport.update({
+  id: '/process-data/',
+  path: '/process-data/',
   getParentRoute: () => AuthRouteRoute,
 } as any)
+const AuthInstructionsOrderIndexRoute =
+  AuthInstructionsOrderIndexRouteImport.update({
+    id: '/instructions-order/',
+    path: '/instructions-order/',
+    getParentRoute: () => AuthRouteRoute,
+  } as any)
 const AuthFabricSpecsIndexRoute = AuthFabricSpecsIndexRouteImport.update({
   id: '/fabric-specs/',
   path: '/fabric-specs/',
@@ -98,6 +133,35 @@ const AuthColorLayoutsIndexRoute = AuthColorLayoutsIndexRouteImport.update({
   path: '/color-layouts/',
   getParentRoute: () => AuthRouteRoute,
 } as any)
+const ApiInstructionsOrderExportExcelRoute =
+  ApiInstructionsOrderExportExcelRouteImport.update({
+    id: '/api/instructions-order/export-excel',
+    path: '/api/instructions-order/export-excel',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const AuthWeftConsumptionRequirementsRoute =
+  AuthWeftConsumptionRequirementsRouteImport.update({
+    id: '/requirements',
+    path: '/requirements',
+    getParentRoute: () => AuthWeftConsumptionRouteRoute,
+  } as any)
+const AuthProcessDataAddNewRoute = AuthProcessDataAddNewRouteImport.update({
+  id: '/process-data/add-new',
+  path: '/process-data/add-new',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthInstructionsOrderPrintRoute =
+  AuthInstructionsOrderPrintRouteImport.update({
+    id: '/instructions-order/print',
+    path: '/instructions-order/print',
+    getParentRoute: () => AuthRouteRoute,
+  } as any)
+const AuthInstructionsOrderAddNewRoute =
+  AuthInstructionsOrderAddNewRouteImport.update({
+    id: '/instructions-order/add-new',
+    path: '/instructions-order/add-new',
+    getParentRoute: () => AuthRouteRoute,
+  } as any)
 const AuthFabricSpecsAddNewRoute = AuthFabricSpecsAddNewRouteImport.update({
   id: '/fabric-specs/add-new',
   path: '/fabric-specs/add-new',
@@ -114,10 +178,16 @@ const AuthColorLayoutsAddNewRoute = AuthColorLayoutsAddNewRouteImport.update({
   path: '/color-layouts/add-new',
   getParentRoute: () => AuthRouteRoute,
 } as any)
-const AuthFabricSpecsFabricSpecIdIndexRoute =
-  AuthFabricSpecsFabricSpecIdIndexRouteImport.update({
-    id: '/fabric-specs/$fabricSpecId/',
-    path: '/fabric-specs/$fabricSpecId/',
+const AuthWeftConsumptionStockCardIndexRoute =
+  AuthWeftConsumptionStockCardIndexRouteImport.update({
+    id: '/stock-card/',
+    path: '/stock-card/',
+    getParentRoute: () => AuthWeftConsumptionRouteRoute,
+  } as any)
+const AuthInstructionsOrderIdIndexRoute =
+  AuthInstructionsOrderIdIndexRouteImport.update({
+    id: '/instructions-order/$id/',
+    path: '/instructions-order/$id/',
     getParentRoute: () => AuthRouteRoute,
   } as any)
 const AuthFabricConstructionsFabricConstructionIdIndexRoute =
@@ -136,6 +206,18 @@ const AuthColorLayoutsColorLayoutIdIndexRoute =
   AuthColorLayoutsColorLayoutIdIndexRouteImport.update({
     id: '/color-layouts/$colorLayoutId/',
     path: '/color-layouts/$colorLayoutId/',
+    getParentRoute: () => AuthRouteRoute,
+  } as any)
+const AuthWeftConsumptionStockCardSlugRoute =
+  AuthWeftConsumptionStockCardSlugRouteImport.update({
+    id: '/stock-card/$slug',
+    path: '/stock-card/$slug',
+    getParentRoute: () => AuthWeftConsumptionRouteRoute,
+  } as any)
+const AuthInstructionsOrderIdEditRoute =
+  AuthInstructionsOrderIdEditRouteImport.update({
+    id: '/instructions-order/$id/edit',
+    path: '/instructions-order/$id/edit',
     getParentRoute: () => AuthRouteRoute,
   } as any)
 const AuthFabricSpecsFabricSpecIdEditRoute =
@@ -165,160 +247,231 @@ const AuthColorLayoutsColorLayoutIdEditRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/color': typeof AuthColorRoute
+  '/weft-consumption': typeof AuthWeftConsumptionRouteRouteWithChildren
+  '/colors': typeof AuthColorsRoute
   '/dashboard': typeof AuthDashboardRoute
+  '/fabrics': typeof AuthFabricsRoute
   '/weaving-machines': typeof AuthWeavingMachinesRoute
   '/yarns': typeof AuthYarnsRoute
   '/sign-in': typeof GuestSignInRoute
   '/color-layouts/add-new': typeof AuthColorLayoutsAddNewRoute
   '/fabric-constructions/add-new': typeof AuthFabricConstructionsAddNewRoute
   '/fabric-specs/add-new': typeof AuthFabricSpecsAddNewRoute
+  '/instructions-order/add-new': typeof AuthInstructionsOrderAddNewRoute
+  '/instructions-order/print': typeof AuthInstructionsOrderPrintRoute
+  '/process-data/add-new': typeof AuthProcessDataAddNewRoute
+  '/weft-consumption/requirements': typeof AuthWeftConsumptionRequirementsRoute
+  '/api/instructions-order/export-excel': typeof ApiInstructionsOrderExportExcelRoute
   '/color-layouts/': typeof AuthColorLayoutsIndexRoute
   '/color-positions/': typeof AuthColorPositionsIndexRoute
   '/fabric-constructions/': typeof AuthFabricConstructionsIndexRoute
   '/fabric-specs/': typeof AuthFabricSpecsIndexRoute
-  '/fabrics/': typeof AuthFabricsIndexRoute
+  '/instructions-order/': typeof AuthInstructionsOrderIndexRoute
+  '/process-data/': typeof AuthProcessDataIndexRoute
+  '/weft-consumption/': typeof AuthWeftConsumptionIndexRoute
   '/color-layouts/$colorLayoutId/edit': typeof AuthColorLayoutsColorLayoutIdEditRoute
   '/color-positions/$colorPositionId/edit': typeof AuthColorPositionsColorPositionIdEditRoute
   '/fabric-constructions/$fabricConstructionId/edit': typeof AuthFabricConstructionsFabricConstructionIdEditRoute
   '/fabric-specs/$fabricSpecId/edit': typeof AuthFabricSpecsFabricSpecIdEditRoute
+  '/instructions-order/$id/edit': typeof AuthInstructionsOrderIdEditRoute
+  '/weft-consumption/stock-card/$slug': typeof AuthWeftConsumptionStockCardSlugRoute
   '/color-layouts/$colorLayoutId/': typeof AuthColorLayoutsColorLayoutIdIndexRoute
   '/color-positions/$colorPositionId/': typeof AuthColorPositionsColorPositionIdIndexRoute
   '/fabric-constructions/$fabricConstructionId/': typeof AuthFabricConstructionsFabricConstructionIdIndexRoute
-  '/fabric-specs/$fabricSpecId/': typeof AuthFabricSpecsFabricSpecIdIndexRoute
+  '/instructions-order/$id/': typeof AuthInstructionsOrderIdIndexRoute
+  '/weft-consumption/stock-card/': typeof AuthWeftConsumptionStockCardIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/color': typeof AuthColorRoute
+  '/colors': typeof AuthColorsRoute
   '/dashboard': typeof AuthDashboardRoute
+  '/fabrics': typeof AuthFabricsRoute
   '/weaving-machines': typeof AuthWeavingMachinesRoute
   '/yarns': typeof AuthYarnsRoute
   '/sign-in': typeof GuestSignInRoute
   '/color-layouts/add-new': typeof AuthColorLayoutsAddNewRoute
   '/fabric-constructions/add-new': typeof AuthFabricConstructionsAddNewRoute
   '/fabric-specs/add-new': typeof AuthFabricSpecsAddNewRoute
+  '/instructions-order/add-new': typeof AuthInstructionsOrderAddNewRoute
+  '/instructions-order/print': typeof AuthInstructionsOrderPrintRoute
+  '/process-data/add-new': typeof AuthProcessDataAddNewRoute
+  '/weft-consumption/requirements': typeof AuthWeftConsumptionRequirementsRoute
+  '/api/instructions-order/export-excel': typeof ApiInstructionsOrderExportExcelRoute
   '/color-layouts': typeof AuthColorLayoutsIndexRoute
   '/color-positions': typeof AuthColorPositionsIndexRoute
   '/fabric-constructions': typeof AuthFabricConstructionsIndexRoute
   '/fabric-specs': typeof AuthFabricSpecsIndexRoute
-  '/fabrics': typeof AuthFabricsIndexRoute
+  '/instructions-order': typeof AuthInstructionsOrderIndexRoute
+  '/process-data': typeof AuthProcessDataIndexRoute
+  '/weft-consumption': typeof AuthWeftConsumptionIndexRoute
   '/color-layouts/$colorLayoutId/edit': typeof AuthColorLayoutsColorLayoutIdEditRoute
   '/color-positions/$colorPositionId/edit': typeof AuthColorPositionsColorPositionIdEditRoute
   '/fabric-constructions/$fabricConstructionId/edit': typeof AuthFabricConstructionsFabricConstructionIdEditRoute
   '/fabric-specs/$fabricSpecId/edit': typeof AuthFabricSpecsFabricSpecIdEditRoute
+  '/instructions-order/$id/edit': typeof AuthInstructionsOrderIdEditRoute
+  '/weft-consumption/stock-card/$slug': typeof AuthWeftConsumptionStockCardSlugRoute
   '/color-layouts/$colorLayoutId': typeof AuthColorLayoutsColorLayoutIdIndexRoute
   '/color-positions/$colorPositionId': typeof AuthColorPositionsColorPositionIdIndexRoute
   '/fabric-constructions/$fabricConstructionId': typeof AuthFabricConstructionsFabricConstructionIdIndexRoute
-  '/fabric-specs/$fabricSpecId': typeof AuthFabricSpecsFabricSpecIdIndexRoute
+  '/instructions-order/$id': typeof AuthInstructionsOrderIdIndexRoute
+  '/weft-consumption/stock-card': typeof AuthWeftConsumptionStockCardIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_auth': typeof AuthRouteRouteWithChildren
   '/_guest': typeof GuestRouteRouteWithChildren
-  '/_auth/color': typeof AuthColorRoute
+  '/_auth/weft-consumption': typeof AuthWeftConsumptionRouteRouteWithChildren
+  '/_auth/colors': typeof AuthColorsRoute
   '/_auth/dashboard': typeof AuthDashboardRoute
+  '/_auth/fabrics': typeof AuthFabricsRoute
   '/_auth/weaving-machines': typeof AuthWeavingMachinesRoute
   '/_auth/yarns': typeof AuthYarnsRoute
   '/_guest/sign-in': typeof GuestSignInRoute
   '/_auth/color-layouts/add-new': typeof AuthColorLayoutsAddNewRoute
   '/_auth/fabric-constructions/add-new': typeof AuthFabricConstructionsAddNewRoute
   '/_auth/fabric-specs/add-new': typeof AuthFabricSpecsAddNewRoute
+  '/_auth/instructions-order/add-new': typeof AuthInstructionsOrderAddNewRoute
+  '/_auth/instructions-order/print': typeof AuthInstructionsOrderPrintRoute
+  '/_auth/process-data/add-new': typeof AuthProcessDataAddNewRoute
+  '/_auth/weft-consumption/requirements': typeof AuthWeftConsumptionRequirementsRoute
+  '/api/instructions-order/export-excel': typeof ApiInstructionsOrderExportExcelRoute
   '/_auth/color-layouts/': typeof AuthColorLayoutsIndexRoute
   '/_auth/color-positions/': typeof AuthColorPositionsIndexRoute
   '/_auth/fabric-constructions/': typeof AuthFabricConstructionsIndexRoute
   '/_auth/fabric-specs/': typeof AuthFabricSpecsIndexRoute
-  '/_auth/fabrics/': typeof AuthFabricsIndexRoute
+  '/_auth/instructions-order/': typeof AuthInstructionsOrderIndexRoute
+  '/_auth/process-data/': typeof AuthProcessDataIndexRoute
+  '/_auth/weft-consumption/': typeof AuthWeftConsumptionIndexRoute
   '/_auth/color-layouts/$colorLayoutId/edit': typeof AuthColorLayoutsColorLayoutIdEditRoute
   '/_auth/color-positions/$colorPositionId/edit': typeof AuthColorPositionsColorPositionIdEditRoute
   '/_auth/fabric-constructions/$fabricConstructionId/edit': typeof AuthFabricConstructionsFabricConstructionIdEditRoute
   '/_auth/fabric-specs/$fabricSpecId/edit': typeof AuthFabricSpecsFabricSpecIdEditRoute
+  '/_auth/instructions-order/$id/edit': typeof AuthInstructionsOrderIdEditRoute
+  '/_auth/weft-consumption/stock-card/$slug': typeof AuthWeftConsumptionStockCardSlugRoute
   '/_auth/color-layouts/$colorLayoutId/': typeof AuthColorLayoutsColorLayoutIdIndexRoute
   '/_auth/color-positions/$colorPositionId/': typeof AuthColorPositionsColorPositionIdIndexRoute
   '/_auth/fabric-constructions/$fabricConstructionId/': typeof AuthFabricConstructionsFabricConstructionIdIndexRoute
-  '/_auth/fabric-specs/$fabricSpecId/': typeof AuthFabricSpecsFabricSpecIdIndexRoute
+  '/_auth/instructions-order/$id/': typeof AuthInstructionsOrderIdIndexRoute
+  '/_auth/weft-consumption/stock-card/': typeof AuthWeftConsumptionStockCardIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/color'
+    | '/weft-consumption'
+    | '/colors'
     | '/dashboard'
+    | '/fabrics'
     | '/weaving-machines'
     | '/yarns'
     | '/sign-in'
     | '/color-layouts/add-new'
     | '/fabric-constructions/add-new'
     | '/fabric-specs/add-new'
+    | '/instructions-order/add-new'
+    | '/instructions-order/print'
+    | '/process-data/add-new'
+    | '/weft-consumption/requirements'
+    | '/api/instructions-order/export-excel'
     | '/color-layouts/'
     | '/color-positions/'
     | '/fabric-constructions/'
     | '/fabric-specs/'
-    | '/fabrics/'
+    | '/instructions-order/'
+    | '/process-data/'
+    | '/weft-consumption/'
     | '/color-layouts/$colorLayoutId/edit'
     | '/color-positions/$colorPositionId/edit'
     | '/fabric-constructions/$fabricConstructionId/edit'
     | '/fabric-specs/$fabricSpecId/edit'
+    | '/instructions-order/$id/edit'
+    | '/weft-consumption/stock-card/$slug'
     | '/color-layouts/$colorLayoutId/'
     | '/color-positions/$colorPositionId/'
     | '/fabric-constructions/$fabricConstructionId/'
-    | '/fabric-specs/$fabricSpecId/'
+    | '/instructions-order/$id/'
+    | '/weft-consumption/stock-card/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/color'
+    | '/colors'
     | '/dashboard'
+    | '/fabrics'
     | '/weaving-machines'
     | '/yarns'
     | '/sign-in'
     | '/color-layouts/add-new'
     | '/fabric-constructions/add-new'
     | '/fabric-specs/add-new'
+    | '/instructions-order/add-new'
+    | '/instructions-order/print'
+    | '/process-data/add-new'
+    | '/weft-consumption/requirements'
+    | '/api/instructions-order/export-excel'
     | '/color-layouts'
     | '/color-positions'
     | '/fabric-constructions'
     | '/fabric-specs'
-    | '/fabrics'
+    | '/instructions-order'
+    | '/process-data'
+    | '/weft-consumption'
     | '/color-layouts/$colorLayoutId/edit'
     | '/color-positions/$colorPositionId/edit'
     | '/fabric-constructions/$fabricConstructionId/edit'
     | '/fabric-specs/$fabricSpecId/edit'
+    | '/instructions-order/$id/edit'
+    | '/weft-consumption/stock-card/$slug'
     | '/color-layouts/$colorLayoutId'
     | '/color-positions/$colorPositionId'
     | '/fabric-constructions/$fabricConstructionId'
-    | '/fabric-specs/$fabricSpecId'
+    | '/instructions-order/$id'
+    | '/weft-consumption/stock-card'
   id:
     | '__root__'
     | '/'
     | '/_auth'
     | '/_guest'
-    | '/_auth/color'
+    | '/_auth/weft-consumption'
+    | '/_auth/colors'
     | '/_auth/dashboard'
+    | '/_auth/fabrics'
     | '/_auth/weaving-machines'
     | '/_auth/yarns'
     | '/_guest/sign-in'
     | '/_auth/color-layouts/add-new'
     | '/_auth/fabric-constructions/add-new'
     | '/_auth/fabric-specs/add-new'
+    | '/_auth/instructions-order/add-new'
+    | '/_auth/instructions-order/print'
+    | '/_auth/process-data/add-new'
+    | '/_auth/weft-consumption/requirements'
+    | '/api/instructions-order/export-excel'
     | '/_auth/color-layouts/'
     | '/_auth/color-positions/'
     | '/_auth/fabric-constructions/'
     | '/_auth/fabric-specs/'
-    | '/_auth/fabrics/'
+    | '/_auth/instructions-order/'
+    | '/_auth/process-data/'
+    | '/_auth/weft-consumption/'
     | '/_auth/color-layouts/$colorLayoutId/edit'
     | '/_auth/color-positions/$colorPositionId/edit'
     | '/_auth/fabric-constructions/$fabricConstructionId/edit'
     | '/_auth/fabric-specs/$fabricSpecId/edit'
+    | '/_auth/instructions-order/$id/edit'
+    | '/_auth/weft-consumption/stock-card/$slug'
     | '/_auth/color-layouts/$colorLayoutId/'
     | '/_auth/color-positions/$colorPositionId/'
     | '/_auth/fabric-constructions/$fabricConstructionId/'
-    | '/_auth/fabric-specs/$fabricSpecId/'
+    | '/_auth/instructions-order/$id/'
+    | '/_auth/weft-consumption/stock-card/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRouteRoute: typeof AuthRouteRouteWithChildren
   GuestRouteRoute: typeof GuestRouteRouteWithChildren
+  ApiInstructionsOrderExportExcelRoute: typeof ApiInstructionsOrderExportExcelRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -365,6 +518,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthWeavingMachinesRouteImport
       parentRoute: typeof AuthRouteRoute
     }
+    '/_auth/fabrics': {
+      id: '/_auth/fabrics'
+      path: '/fabrics'
+      fullPath: '/fabrics'
+      preLoaderRoute: typeof AuthFabricsRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
     '/_auth/dashboard': {
       id: '/_auth/dashboard'
       path: '/dashboard'
@@ -372,18 +532,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthDashboardRouteImport
       parentRoute: typeof AuthRouteRoute
     }
-    '/_auth/color': {
-      id: '/_auth/color'
-      path: '/color'
-      fullPath: '/color'
-      preLoaderRoute: typeof AuthColorRouteImport
+    '/_auth/colors': {
+      id: '/_auth/colors'
+      path: '/colors'
+      fullPath: '/colors'
+      preLoaderRoute: typeof AuthColorsRouteImport
       parentRoute: typeof AuthRouteRoute
     }
-    '/_auth/fabrics/': {
-      id: '/_auth/fabrics/'
-      path: '/fabrics'
-      fullPath: '/fabrics/'
-      preLoaderRoute: typeof AuthFabricsIndexRouteImport
+    '/_auth/weft-consumption': {
+      id: '/_auth/weft-consumption'
+      path: '/weft-consumption'
+      fullPath: '/weft-consumption'
+      preLoaderRoute: typeof AuthWeftConsumptionRouteRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/_auth/weft-consumption/': {
+      id: '/_auth/weft-consumption/'
+      path: '/'
+      fullPath: '/weft-consumption/'
+      preLoaderRoute: typeof AuthWeftConsumptionIndexRouteImport
+      parentRoute: typeof AuthWeftConsumptionRouteRoute
+    }
+    '/_auth/process-data/': {
+      id: '/_auth/process-data/'
+      path: '/process-data'
+      fullPath: '/process-data/'
+      preLoaderRoute: typeof AuthProcessDataIndexRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/_auth/instructions-order/': {
+      id: '/_auth/instructions-order/'
+      path: '/instructions-order'
+      fullPath: '/instructions-order/'
+      preLoaderRoute: typeof AuthInstructionsOrderIndexRouteImport
       parentRoute: typeof AuthRouteRoute
     }
     '/_auth/fabric-specs/': {
@@ -414,6 +595,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthColorLayoutsIndexRouteImport
       parentRoute: typeof AuthRouteRoute
     }
+    '/api/instructions-order/export-excel': {
+      id: '/api/instructions-order/export-excel'
+      path: '/api/instructions-order/export-excel'
+      fullPath: '/api/instructions-order/export-excel'
+      preLoaderRoute: typeof ApiInstructionsOrderExportExcelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_auth/weft-consumption/requirements': {
+      id: '/_auth/weft-consumption/requirements'
+      path: '/requirements'
+      fullPath: '/weft-consumption/requirements'
+      preLoaderRoute: typeof AuthWeftConsumptionRequirementsRouteImport
+      parentRoute: typeof AuthWeftConsumptionRouteRoute
+    }
+    '/_auth/process-data/add-new': {
+      id: '/_auth/process-data/add-new'
+      path: '/process-data/add-new'
+      fullPath: '/process-data/add-new'
+      preLoaderRoute: typeof AuthProcessDataAddNewRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/_auth/instructions-order/print': {
+      id: '/_auth/instructions-order/print'
+      path: '/instructions-order/print'
+      fullPath: '/instructions-order/print'
+      preLoaderRoute: typeof AuthInstructionsOrderPrintRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/_auth/instructions-order/add-new': {
+      id: '/_auth/instructions-order/add-new'
+      path: '/instructions-order/add-new'
+      fullPath: '/instructions-order/add-new'
+      preLoaderRoute: typeof AuthInstructionsOrderAddNewRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
     '/_auth/fabric-specs/add-new': {
       id: '/_auth/fabric-specs/add-new'
       path: '/fabric-specs/add-new'
@@ -435,11 +651,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthColorLayoutsAddNewRouteImport
       parentRoute: typeof AuthRouteRoute
     }
-    '/_auth/fabric-specs/$fabricSpecId/': {
-      id: '/_auth/fabric-specs/$fabricSpecId/'
-      path: '/fabric-specs/$fabricSpecId'
-      fullPath: '/fabric-specs/$fabricSpecId/'
-      preLoaderRoute: typeof AuthFabricSpecsFabricSpecIdIndexRouteImport
+    '/_auth/weft-consumption/stock-card/': {
+      id: '/_auth/weft-consumption/stock-card/'
+      path: '/stock-card'
+      fullPath: '/weft-consumption/stock-card/'
+      preLoaderRoute: typeof AuthWeftConsumptionStockCardIndexRouteImport
+      parentRoute: typeof AuthWeftConsumptionRouteRoute
+    }
+    '/_auth/instructions-order/$id/': {
+      id: '/_auth/instructions-order/$id/'
+      path: '/instructions-order/$id'
+      fullPath: '/instructions-order/$id/'
+      preLoaderRoute: typeof AuthInstructionsOrderIdIndexRouteImport
       parentRoute: typeof AuthRouteRoute
     }
     '/_auth/fabric-constructions/$fabricConstructionId/': {
@@ -461,6 +684,20 @@ declare module '@tanstack/react-router' {
       path: '/color-layouts/$colorLayoutId'
       fullPath: '/color-layouts/$colorLayoutId/'
       preLoaderRoute: typeof AuthColorLayoutsColorLayoutIdIndexRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/_auth/weft-consumption/stock-card/$slug': {
+      id: '/_auth/weft-consumption/stock-card/$slug'
+      path: '/stock-card/$slug'
+      fullPath: '/weft-consumption/stock-card/$slug'
+      preLoaderRoute: typeof AuthWeftConsumptionStockCardSlugRouteImport
+      parentRoute: typeof AuthWeftConsumptionRouteRoute
+    }
+    '/_auth/instructions-order/$id/edit': {
+      id: '/_auth/instructions-order/$id/edit'
+      path: '/instructions-order/$id/edit'
+      fullPath: '/instructions-order/$id/edit'
+      preLoaderRoute: typeof AuthInstructionsOrderIdEditRouteImport
       parentRoute: typeof AuthRouteRoute
     }
     '/_auth/fabric-specs/$fabricSpecId/edit': {
@@ -494,42 +731,77 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthWeftConsumptionRouteRouteChildren {
+  AuthWeftConsumptionRequirementsRoute: typeof AuthWeftConsumptionRequirementsRoute
+  AuthWeftConsumptionIndexRoute: typeof AuthWeftConsumptionIndexRoute
+  AuthWeftConsumptionStockCardSlugRoute: typeof AuthWeftConsumptionStockCardSlugRoute
+  AuthWeftConsumptionStockCardIndexRoute: typeof AuthWeftConsumptionStockCardIndexRoute
+}
+
+const AuthWeftConsumptionRouteRouteChildren: AuthWeftConsumptionRouteRouteChildren =
+  {
+    AuthWeftConsumptionRequirementsRoute: AuthWeftConsumptionRequirementsRoute,
+    AuthWeftConsumptionIndexRoute: AuthWeftConsumptionIndexRoute,
+    AuthWeftConsumptionStockCardSlugRoute:
+      AuthWeftConsumptionStockCardSlugRoute,
+    AuthWeftConsumptionStockCardIndexRoute:
+      AuthWeftConsumptionStockCardIndexRoute,
+  }
+
+const AuthWeftConsumptionRouteRouteWithChildren =
+  AuthWeftConsumptionRouteRoute._addFileChildren(
+    AuthWeftConsumptionRouteRouteChildren,
+  )
+
 interface AuthRouteRouteChildren {
-  AuthColorRoute: typeof AuthColorRoute
+  AuthWeftConsumptionRouteRoute: typeof AuthWeftConsumptionRouteRouteWithChildren
+  AuthColorsRoute: typeof AuthColorsRoute
   AuthDashboardRoute: typeof AuthDashboardRoute
+  AuthFabricsRoute: typeof AuthFabricsRoute
   AuthWeavingMachinesRoute: typeof AuthWeavingMachinesRoute
   AuthYarnsRoute: typeof AuthYarnsRoute
   AuthColorLayoutsAddNewRoute: typeof AuthColorLayoutsAddNewRoute
   AuthFabricConstructionsAddNewRoute: typeof AuthFabricConstructionsAddNewRoute
   AuthFabricSpecsAddNewRoute: typeof AuthFabricSpecsAddNewRoute
+  AuthInstructionsOrderAddNewRoute: typeof AuthInstructionsOrderAddNewRoute
+  AuthInstructionsOrderPrintRoute: typeof AuthInstructionsOrderPrintRoute
+  AuthProcessDataAddNewRoute: typeof AuthProcessDataAddNewRoute
   AuthColorLayoutsIndexRoute: typeof AuthColorLayoutsIndexRoute
   AuthColorPositionsIndexRoute: typeof AuthColorPositionsIndexRoute
   AuthFabricConstructionsIndexRoute: typeof AuthFabricConstructionsIndexRoute
   AuthFabricSpecsIndexRoute: typeof AuthFabricSpecsIndexRoute
-  AuthFabricsIndexRoute: typeof AuthFabricsIndexRoute
+  AuthInstructionsOrderIndexRoute: typeof AuthInstructionsOrderIndexRoute
+  AuthProcessDataIndexRoute: typeof AuthProcessDataIndexRoute
   AuthColorLayoutsColorLayoutIdEditRoute: typeof AuthColorLayoutsColorLayoutIdEditRoute
   AuthColorPositionsColorPositionIdEditRoute: typeof AuthColorPositionsColorPositionIdEditRoute
   AuthFabricConstructionsFabricConstructionIdEditRoute: typeof AuthFabricConstructionsFabricConstructionIdEditRoute
   AuthFabricSpecsFabricSpecIdEditRoute: typeof AuthFabricSpecsFabricSpecIdEditRoute
+  AuthInstructionsOrderIdEditRoute: typeof AuthInstructionsOrderIdEditRoute
   AuthColorLayoutsColorLayoutIdIndexRoute: typeof AuthColorLayoutsColorLayoutIdIndexRoute
   AuthColorPositionsColorPositionIdIndexRoute: typeof AuthColorPositionsColorPositionIdIndexRoute
   AuthFabricConstructionsFabricConstructionIdIndexRoute: typeof AuthFabricConstructionsFabricConstructionIdIndexRoute
-  AuthFabricSpecsFabricSpecIdIndexRoute: typeof AuthFabricSpecsFabricSpecIdIndexRoute
+  AuthInstructionsOrderIdIndexRoute: typeof AuthInstructionsOrderIdIndexRoute
 }
 
 const AuthRouteRouteChildren: AuthRouteRouteChildren = {
-  AuthColorRoute: AuthColorRoute,
+  AuthWeftConsumptionRouteRoute: AuthWeftConsumptionRouteRouteWithChildren,
+  AuthColorsRoute: AuthColorsRoute,
   AuthDashboardRoute: AuthDashboardRoute,
+  AuthFabricsRoute: AuthFabricsRoute,
   AuthWeavingMachinesRoute: AuthWeavingMachinesRoute,
   AuthYarnsRoute: AuthYarnsRoute,
   AuthColorLayoutsAddNewRoute: AuthColorLayoutsAddNewRoute,
   AuthFabricConstructionsAddNewRoute: AuthFabricConstructionsAddNewRoute,
   AuthFabricSpecsAddNewRoute: AuthFabricSpecsAddNewRoute,
+  AuthInstructionsOrderAddNewRoute: AuthInstructionsOrderAddNewRoute,
+  AuthInstructionsOrderPrintRoute: AuthInstructionsOrderPrintRoute,
+  AuthProcessDataAddNewRoute: AuthProcessDataAddNewRoute,
   AuthColorLayoutsIndexRoute: AuthColorLayoutsIndexRoute,
   AuthColorPositionsIndexRoute: AuthColorPositionsIndexRoute,
   AuthFabricConstructionsIndexRoute: AuthFabricConstructionsIndexRoute,
   AuthFabricSpecsIndexRoute: AuthFabricSpecsIndexRoute,
-  AuthFabricsIndexRoute: AuthFabricsIndexRoute,
+  AuthInstructionsOrderIndexRoute: AuthInstructionsOrderIndexRoute,
+  AuthProcessDataIndexRoute: AuthProcessDataIndexRoute,
   AuthColorLayoutsColorLayoutIdEditRoute:
     AuthColorLayoutsColorLayoutIdEditRoute,
   AuthColorPositionsColorPositionIdEditRoute:
@@ -537,13 +809,14 @@ const AuthRouteRouteChildren: AuthRouteRouteChildren = {
   AuthFabricConstructionsFabricConstructionIdEditRoute:
     AuthFabricConstructionsFabricConstructionIdEditRoute,
   AuthFabricSpecsFabricSpecIdEditRoute: AuthFabricSpecsFabricSpecIdEditRoute,
+  AuthInstructionsOrderIdEditRoute: AuthInstructionsOrderIdEditRoute,
   AuthColorLayoutsColorLayoutIdIndexRoute:
     AuthColorLayoutsColorLayoutIdIndexRoute,
   AuthColorPositionsColorPositionIdIndexRoute:
     AuthColorPositionsColorPositionIdIndexRoute,
   AuthFabricConstructionsFabricConstructionIdIndexRoute:
     AuthFabricConstructionsFabricConstructionIdIndexRoute,
-  AuthFabricSpecsFabricSpecIdIndexRoute: AuthFabricSpecsFabricSpecIdIndexRoute,
+  AuthInstructionsOrderIdIndexRoute: AuthInstructionsOrderIdIndexRoute,
 }
 
 const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
@@ -566,6 +839,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRouteRoute: AuthRouteRouteWithChildren,
   GuestRouteRoute: GuestRouteRouteWithChildren,
+  ApiInstructionsOrderExportExcelRoute: ApiInstructionsOrderExportExcelRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,7 +1,11 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
+import { MoveLeft } from 'lucide-react'
+import type {
+  FabricConstruction,
+  FabricConstructionWithRelation,
+} from '@/types/FabricConstruction'
 import { getFabricConstructionByConstructionIdQueryOptions } from '@/features/fabric-constructions/hooks/use-fabric-constructions'
-import type { FabricConstruction } from '@/types/FabricConstruction'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -11,7 +15,6 @@ import {
 } from '@/components/ui/tooltip'
 import { ErrorFallback } from '@/components/error-boundary'
 import { FabricConstructionsForm } from '@/features/fabric-constructions/components/form/fabric-constructions-form'
-import { MoveLeft } from 'lucide-react'
 
 const RouteComponent = () => {
   const { fabricConstructionId } = Route.useParams()
@@ -63,6 +66,12 @@ const RouteComponent = () => {
       <FabricConstructionsForm
         mode="edit"
         initialData={fabricConstruction as unknown as FabricConstruction}
+        parentChain={
+          fabricConstruction.parentChain as unknown as Array<FabricConstructionWithRelation>
+        }
+        childChain={
+          fabricConstruction.childChain as unknown as Array<FabricConstructionWithRelation>
+        }
       />
     </div>
   )

@@ -70,6 +70,21 @@ export const useColorLayoutMutation = () => {
     },
   })
 
+  const createManyMutation = useMutation({
+    mutationFn: async (data: {
+      entries: Array<{ fabricId: string; colorContent: any }>
+    }) => {
+      return Api.createManyColorLayouts({ data })
+    },
+    onSuccess: (result) => {
+      toast.success(`${result.length} layout benang warna berhasil ditambahkan`)
+      invalidate()
+    },
+    onError: (error) => {
+      toast.error('Gagal menambahkan layout', { description: error.message })
+    },
+  })
+
   const deleteMutation = useMutation({
     mutationFn: async (data: { id: string }) => {
       return Api.deleteColorLayout({ data })
@@ -84,7 +99,7 @@ export const useColorLayoutMutation = () => {
   })
 
   const deleteManyMutation = useMutation({
-    mutationFn: async (data: { ids: string[] }) => {
+    mutationFn: async (data: { ids: Array<string> }) => {
       return Api.deleteManyColorLayouts({ data })
     },
     onSuccess: (result) => {
@@ -101,11 +116,13 @@ export const useColorLayoutMutation = () => {
   return {
     invalidate,
     createMutation,
+    createManyMutation,
     updateMutation,
     deleteMutation,
     deleteManyMutation,
     isPending:
       createMutation.isPending ||
+      createManyMutation.isPending ||
       updateMutation.isPending ||
       deleteMutation.isPending ||
       deleteManyMutation.isPending,

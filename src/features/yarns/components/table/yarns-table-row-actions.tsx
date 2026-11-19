@@ -1,4 +1,4 @@
-import { Edit2, Trash2, Pencil } from 'lucide-react'
+import { Edit2, Pencil, Trash2 } from 'lucide-react'
 import { useYarnsContext } from '../yarns-provider'
 import type { Row } from '@tanstack/react-table'
 import { yarnSchema } from '@/types/Yarn'

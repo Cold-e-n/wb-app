@@ -7,17 +7,18 @@ export const getDashboardStats = createServerFn({
   try {
     const [
       totalFabrics,
-      fabricsWithColor,
       totalColors,
       totalColorLayouts,
       totalColorPositions,
+      totalInstructionOrders,
       recentColorPositions,
+      recentInstructionOrders,
     ] = await Promise.all([
       prisma.fabric.count(),
-      prisma.fabric.count({ where: { hasColor: true } }),
       prisma.color.count(),
       prisma.colorLayout.count(),
       prisma.colorPosition.count(),
+      prisma.instructionOrder.count(),
       prisma.colorPosition.findMany({
         take: 5,
         orderBy: { createdAt: 'desc' },
@@ -30,16 +31,42 @@ export const getDashboardStats = createServerFn({
           },
         },
       }),
+      prisma.instructionOrder.findMany({
+        take: 5,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          wbNo: true,
+          createdAt: true,
+          fabricConstruction: {
+            select: {
+              fabricSpec: {
+                select: {
+                  fabric: {
+                    select: { name: true },
+                  },
+                },
+              },
+            },
+          },
+        },
+      }),
     ])
 
     return {
       totalFabrics,
-      fabricsWithColor,
-      fabricsWithoutColor: totalFabrics - fabricsWithColor,
       totalColors,
       totalColorLayouts,
       totalColorPositions,
-      recentColorPositions,
+      totalInstructionOrders,
+      recentColorPositions: recentColorPositions.map((pos) => ({
+        ...pos,
+        createdAt: pos.createdAt.toISOString(),
+      })),
+      recentInstructionOrders: recentInstructionOrders.map((order) => ({
+        ...order,
+        createdAt: order.createdAt.toISOString(),
+      })),
     }
   } catch (error) {
     console.error('Failed to fetch dashboard stats:', error)

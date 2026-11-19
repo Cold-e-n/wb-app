@@ -152,6 +152,55 @@ export const createFabricSpec = createServerFn({
     }
   })
 
+export const createManyFabricSpecs = createServerFn({
+  method: 'POST',
+})
+  .inputValidator(z.object({ entries: z.array(createFabricSpecSchema) }))
+  .handler(async ({ data }) => {
+    try {
+      // Find default yarn if not provided for any entry that needs it
+      const defaultYarn = await prisma.yarn.findFirst()
+
+      const parsedEntries = data.entries.map((entry) => {
+        let warpYarnId = entry.warpYarnId
+        let weftYarnId = entry.weftYarnId
+
+        if (!warpYarnId) warpYarnId = defaultYarn?.id || ''
+        if (!weftYarnId) weftYarnId = defaultYarn?.id || ''
+
+        if (!warpYarnId || !weftYarnId) {
+          throw new Error(
+            'Data Benang tidak ditemukan. Silakan tambahkan benang terlebih dahulu.',
+          )
+        }
+
+        return {
+          fabricId: entry.fabricId,
+          width: entry.width,
+          length: entry.length,
+          warpYarnId: warpYarnId,
+          weftYarnId: weftYarnId,
+          color: entry.color,
+          cutmarkPerRoll: entry.cutmarkPerRoll,
+          totalEnds: entry.totalEnds,
+          reedWidth: entry.reedWidth,
+          reedNo: entry.reedNo,
+          fringe: entry.fringe,
+          pickPerInch: entry.pickPerInch,
+        }
+      })
+
+      const result = await prisma.fabricSpec.createMany({
+        data: parsedEntries,
+      })
+
+      return result
+    } catch (error) {
+      console.error('Failed to create many fabric specs:', error)
+      throw new Error('Gagal menambahkan banyak spesifikasi kain.')
+    }
+  })
+
 const updateFabricSpecSchema = z.object({
   id: z.string(),
   fabricId: z.string().min(1),

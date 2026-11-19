@@ -4,7 +4,7 @@ import type { ColorPositionWithRelations } from '@/types/ColorPosition'
 import { ColorPositionCalculator } from '@/calculations/ColorPosition'
 import { Card, CardContent } from '@/components/ui/card'
 import { useColorMap } from '@/features/colors/hooks/use-color'
-import { colorInfo } from '@/lib/utils'
+import { colorInfo } from '@/lib/color'
 
 type ColorPositionsDetailsProps = {
   data: ColorPositionWithRelations

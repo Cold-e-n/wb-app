@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 
 // scripts/create-feature.js
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import inquirer from 'inquirer';
-import chalk from 'chalk';
+import fs from 'fs'
+import path from 'path'
+import { fileURLToPath } from 'url'
+import inquirer from 'inquirer'
+import chalk from 'chalk'
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
 
-const FEATURES_DIR = path.join(__dirname, '../src/features');
+const FEATURES_DIR = path.join(__dirname, '../src/features')
 
 async function createFeature() {
   try {
@@ -21,12 +21,12 @@ async function createFeature() {
         message: 'Masukkan nama feature:',
         validate: (input) => {
           if (!input) {
-            return 'Nama feature tidak boleh kosong!';
+            return 'Nama feature tidak boleh kosong!'
           }
           if (!/^[a-z0-9-]+$/.test(input)) {
-            return 'Nama feature harus lowercase dan tanpa spasi (gunakan dash -)';
+            return 'Nama feature harus lowercase dan tanpa spasi (gunakan dash -)'
           }
-          return true;
+          return true
         },
       },
       {
@@ -41,32 +41,34 @@ async function createFeature() {
           { name: 'API (.api.ts)', value: 'api' },
         ],
       },
-    ]);
+    ])
 
-    const { featureName, files } = answers;
-    const featurePath = path.join(FEATURES_DIR, featureName);
-    
+    const { featureName, files } = answers
+    const featurePath = path.join(FEATURES_DIR, featureName)
+
     // Cek apakah feature sudah ada
     if (fs.existsSync(featurePath)) {
-      console.error(chalk.red(`Error: Feature '${featureName}' sudah ada!`));
-      process.exit(1);
+      console.error(chalk.red(`Error: Feature '${featureName}' sudah ada!`))
+      process.exit(1)
     }
 
     // Capitalize untuk component name (dashboard -> Dashboard)
     const componentName = featureName
       .split('-')
-      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-      .join('');
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join('')
 
     // Buat folder utama feature
-    fs.mkdirSync(featurePath, { recursive: true });
-    console.log(chalk.green(`Folder created: src/features/${featureName}`));
+    fs.mkdirSync(featurePath, { recursive: true })
+    console.log(chalk.green(`Folder created: src/features/${featureName}`))
 
     // Buat folder components jika ada
     if (files.includes('component')) {
-      const componentsPath = path.join(featurePath, 'components');
-      fs.mkdirSync(componentsPath, { recursive: true });
-      console.log(chalk.green(`Folder created: src/features/${featureName}/components`));
+      const componentsPath = path.join(featurePath, 'components')
+      fs.mkdirSync(componentsPath, { recursive: true })
+      console.log(
+        chalk.green(`Folder created: src/features/${featureName}/components`),
+      )
 
       // Template component
       const componentTemplate = `export const ${componentName} = () => {
@@ -77,12 +79,16 @@ async function createFeature() {
     </div>
   );
 }
-`;
+`
 
       // Buat file component
-      const componentFilePath = path.join(componentsPath, `${featureName}.tsx`);
-      fs.writeFileSync(componentFilePath, componentTemplate);
-      console.log(chalk.green(`File created: src/features/${featureName}/components/${featureName}.tsx`));
+      const componentFilePath = path.join(componentsPath, `${featureName}.tsx`)
+      fs.writeFileSync(componentFilePath, componentTemplate)
+      console.log(
+        chalk.green(
+          `File created: src/features/${featureName}/components/${featureName}.tsx`,
+        ),
+      )
     }
 
     // Template untuk file lainnya
@@ -151,55 +157,60 @@ export async function create${componentName}(data: any) {
 }
 `,
       },
-    };
+    }
 
     // Buat file yang dipilih (selain component)
-    files.forEach(fileType => {
-      if (fileType === 'component') return; // Skip, sudah dibuat di atas
+    files.forEach((fileType) => {
+      if (fileType === 'component') return // Skip, sudah dibuat di atas
 
-      const template = templates[fileType];
-      const filePath = path.join(featurePath, template.filename);
-      fs.writeFileSync(filePath, template.content);
-      console.log(chalk.green(`File created: src/features/${featureName}/${template.filename}`));
-    });
+      const template = templates[fileType]
+      const filePath = path.join(featurePath, template.filename)
+      fs.writeFileSync(filePath, template.content)
+      console.log(
+        chalk.green(
+          `File created: src/features/${featureName}/${template.filename}`,
+        ),
+      )
+    })
 
     // Buat index.ts (barrel export)
-    let indexContent = '';
+    let indexContent = ''
 
     if (files.includes('component')) {
-      indexContent += `export { ${componentName} } from './components/${featureName}';\n`;
+      indexContent += `export { ${componentName} } from './components/${featureName}';\n`
     }
 
-    files.forEach(fileType => {
-      if (fileType === 'component') return;
-      indexContent += `export * from './${featureName}.${fileType}';\n`;
-    });
+    files.forEach((fileType) => {
+      if (fileType === 'component') return
+      indexContent += `export * from './${featureName}.${fileType}';\n`
+    })
 
-    const indexFilePath = path.join(featurePath, 'index.ts');
-    fs.writeFileSync(indexFilePath, indexContent);
-    console.log(chalk.green(`File created: src/features/${featureName}/index.ts`));
+    const indexFilePath = path.join(featurePath, 'index.ts')
+    fs.writeFileSync(indexFilePath, indexContent)
+    console.log(
+      chalk.green(`File created: src/features/${featureName}/index.ts`),
+    )
 
-    console.log(chalk.blue('\nFeature berhasil dibuat!'));
-    console.log(chalk.gray(`src/features/${featureName}/`));
+    console.log(chalk.blue('\nFeature berhasil dibuat!'))
+    console.log(chalk.gray(`src/features/${featureName}/`))
     if (files.includes('component')) {
-      console.log(chalk.gray(`├── components/`));
-      console.log(chalk.gray(`│   └── ${featureName}.tsx`));
+      console.log(chalk.gray(`├── components/`))
+      console.log(chalk.gray(`│   └── ${featureName}.tsx`))
     }
-    console.log(chalk.gray(`├── index.ts`));
-    files.forEach(fileType => {
+    console.log(chalk.gray(`├── index.ts`))
+    files.forEach((fileType) => {
       if (fileType !== 'component') {
-        console.log(chalk.gray(`└── ${featureName}.${fileType}.ts`));
+        console.log(chalk.gray(`└── ${featureName}.${fileType}.ts`))
       }
-    });
-
+    })
   } catch (error) {
     if (error.isTtyError) {
-      console.error(chalk.red('Prompt tidak bisa di-render di environment ini'));
+      console.error(chalk.red('Prompt tidak bisa di-render di environment ini'))
     } else {
-      console.error(chalk.red('Error:', error.message));
+      console.error(chalk.red('Error:', error.message))
     }
-    process.exit(1);
+    process.exit(1)
   }
 }
 
-createFeature();
+createFeature()

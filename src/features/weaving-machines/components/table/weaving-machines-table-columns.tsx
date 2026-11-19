@@ -1,8 +1,8 @@
+import { WeavingMachinesTableRowActions } from './weaving-machines-table-row-actions'
 import type { ColumnDef } from '@tanstack/react-table'
 import type { WeavingMachine } from '@/types/WeavingMachine'
 
 import { Checkbox } from '@/components/ui/checkbox'
-import { WeavingMachinesTableRowActions } from './weaving-machines-table-row-actions'
 
 export const columns: Array<ColumnDef<WeavingMachine>> = [
   {

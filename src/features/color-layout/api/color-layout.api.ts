@@ -173,6 +173,38 @@ export const deleteColorLayout = createServerFn({
     }
   })
 
+export const createManyColorLayouts = createServerFn({
+  method: 'POST',
+})
+  .inputValidator(z.object({ entries: z.array(createColorLayoutSchema) }))
+  .handler(async ({ data }) => {
+    try {
+      const result = await prisma.$transaction(async (tx) => {
+        const created = []
+        for (const entry of data.entries) {
+          const layout = await tx.colorLayout.create({
+            data: {
+              fabricId: entry.fabricId,
+              colorContent: entry.colorContent,
+            },
+          })
+          created.push(layout)
+
+          await tx.fabric.update({
+            where: { id: entry.fabricId },
+            data: { hasColor: true },
+          })
+        }
+        return created
+      })
+
+      return result
+    } catch (error) {
+      console.error('Failed to create many color layouts:', error)
+      throw new Error('Gagal menambahkan banyak layout warna.')
+    }
+  })
+
 export const deleteManyColorLayouts = createServerFn({
   method: 'POST',
 })

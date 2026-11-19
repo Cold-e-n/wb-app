@@ -26,3 +26,9 @@ export const updateYarnSchema = z.object({
 })
 
 export type UpdateYarnInput = z.infer<typeof updateYarnSchema>
+
+export const yarnFilterSchema = z.object({
+  withLots: z.boolean().optional(),
+})
+
+export type YarnFilter = z.infer<typeof yarnFilterSchema>

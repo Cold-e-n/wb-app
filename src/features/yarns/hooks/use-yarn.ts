@@ -8,6 +8,7 @@ import {
 import { useRouter } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import * as Api from '../api/yarns.api'
+import type { YarnFilter } from '@/types/Yarn'
 
 export const getYarnsQueryOptions = queryOptions({
   queryKey: ['yarns'],
@@ -21,8 +22,17 @@ export const getYarnByIdQueryOptions = (id: string | undefined) =>
     enabled: !!id,
   })
 
-export const useYarn = () => {
-  return useQuery(getYarnsQueryOptions)
+export const getFilteredYarnsQueryOptions = (filter: YarnFilter) =>
+  queryOptions({
+    queryKey: ['yarns', 'filtered', filter],
+    queryFn: () => Api.getYarn({ data: filter }),
+  })
+
+export const useYarn = (filter?: YarnFilter) => {
+  return useQuery({
+    queryKey: filter ? ['yarns', 'filtered', filter] : ['yarns'],
+    queryFn: () => Api.getYarn({ data: filter }),
+  })
 }
 
 export const useYarnById = (yarnId: string | undefined) => {
@@ -97,7 +107,7 @@ export const useYarnsMutation = () => {
   })
 
   const deleteManyMutation = useMutation({
-    mutationFn: async (data: { ids: string[] }) => {
+    mutationFn: async (data: { ids: Array<string> }) => {
       return Api.deleteManyYarns({ data })
     },
     onSuccess: (result) => {

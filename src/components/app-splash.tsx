@@ -22,7 +22,7 @@ export const SPLASH_STYLES = `
   }
 
   .dark #app-splash {
-    background-color: oklch(0.2598 0.0306 262.6666);
+    background-color: oklch(24.3% 0.03 283.9);
   }
 
   #app-splash-logo {
@@ -48,13 +48,13 @@ export const SPLASH_STYLES = `
     height: 26px;
     border-radius: 50%;
     border: 2.5px solid oklch(0.9022 0.0052 247.8822);
-    border-top-color: oklch(0.6397 0.172 36.4421);
+    border-top-color: oklch(84.7% 0.083 210.3);
     animation: splash-spin 0.65s linear infinite;
   }
 
   .dark #app-splash-spinner {
-    border-color: oklch(0.3843 0.0301 269.7337);
-    border-top-color: oklch(0.6397 0.172 36.4421);
+    border-color: oklch(47.7% 0.034 278.6);
+    border-top-color: oklch(78.7% 0.119 304.8);
   }
 
   @keyframes splash-spin {

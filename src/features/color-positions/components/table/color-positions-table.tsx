@@ -7,16 +7,18 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
-  useReactTable
+  useReactTable,
 } from '@tanstack/react-table'
 import { rankItem } from '@tanstack/match-sorter-utils'
 import { getRouteApi } from '@tanstack/react-router'
+import { useColorPositionsMutation } from '../../hooks/use-color-positions'
 import { colorPositionsTableColumns as columns } from './color-positions-table-columns'
 import type {
   FilterFn,
   SortingState,
-  VisibilityState} from '@tanstack/react-table';
-import type {ColorPositionWithRelations} from '@/types/ColorPosition';
+  VisibilityState,
+} from '@tanstack/react-table'
+import type { ColorPositionWithRelations } from '@/types/ColorPosition'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
 
 import { cn } from '@/lib/utils'
@@ -31,7 +33,6 @@ import {
 import { DataTablePagination } from '@/components/data-table/pagination'
 import { DataTableToolbar } from '@/components/data-table/toolbar'
 import { DataTableBulkActions } from '@/components/data-table/bulk-actions'
-import { useColorPositionsMutation } from '../../hooks/use-color-positions'
 
 type ColorPositionsTableProps = {
   data: Array<ColorPositionWithRelations>
@@ -183,7 +184,7 @@ export const ColorPositionsTable = ({ data }: ColorPositionsTableProps) => {
         </Table>
       </div>
 
-      <DataTablePagination table={table} className="mt-auto" />
+      <DataTablePagination table={table} />
       <DataTableBulkActions
         table={table}
         onDelete={(rows) => {

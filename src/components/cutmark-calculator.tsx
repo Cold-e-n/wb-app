@@ -1,34 +1,18 @@
 import { useEffect, useMemo } from 'react'
 import { useStore } from '@tanstack/react-form'
-import { withForm } from '@/features/fabric-constructions/hooks/use-fabric-contructions-form'
-import { calculateMaxBeamingLoss, calculateTotalLength } from '@/lib/cutmark'
 import type { FabricConstructionFormValues } from '@/types/FabricConstruction'
-import { type CutmarkChunk } from '@/types/Cutmark'
+import type { CutmarkChunk } from '@/types/Cutmark'
+import { withForm } from '@/hooks/use-app-form'
+import {
+  calculateMaxBeamingLoss,
+  calculateMinSectionCount,
+  calculateSectionCount,
+  calculateTotalLength,
+} from '@/lib/cutmark'
 
 const DEFAULT_TEST_TYING = 10
 const DEFAULT_TEST_STRETCHING = [35]
 const MIN_SECTION_COUNT = 1
-
-const areRollsChanged = (
-  current: Array<CutmarkChunk>,
-  initial: Array<CutmarkChunk>,
-): boolean => {
-  const sort = (chunks: Array<CutmarkChunk>) =>
-    [...chunks].sort((a, b) => a.id.localeCompare(b.id))
-
-  const currentRolls = sort(current.filter((item) => item.type === 'roll'))
-  const initialRolls = sort(initial)
-
-  if (currentRolls.length !== initialRolls.length) return true
-
-  return currentRolls.some(
-    (item, i) =>
-      item.id !== initialRolls[i]?.id ||
-      item.roll !== initialRolls[i]?.roll ||
-      item.count !== initialRolls[i]?.count ||
-      item.length !== initialRolls[i]?.length,
-  )
-}
 
 const createDefaultSequence = (
   initialRolls: Array<CutmarkChunk>,
@@ -52,14 +36,6 @@ const createDefaultSequence = (
   })),
 ]
 
-const calculateSectionCount = (
-  coneLength: number,
-  sectionLength: number,
-): number => {
-  if (coneLength <= 0 || sectionLength <= 0) return MIN_SECTION_COUNT
-  return Math.max(MIN_SECTION_COUNT, Math.floor(coneLength / sectionLength))
-}
-
 const generateFormula = (sequence: Array<CutmarkChunk>): string =>
   sequence
     .map((item) => {
@@ -72,9 +48,20 @@ const generateFormula = (sequence: Array<CutmarkChunk>): string =>
 
 export const CutMarkCalculator = withForm({
   defaultValues: {} as FabricConstructionFormValues,
-  props: {} as { initialRolls: Array<CutmarkChunk> },
+  props: {} as {
+    initialRolls: Array<CutmarkChunk>
+    isManualSectionCount?: boolean
+    /** Shared section count dari parent (hanya multi-entry). Kalau ada,
+     *  menggantikan kalkulasi auto per-entry (minimize based on 880 cones). */
+    sharedSectionCount?: number
+  },
 
-  render: function CutMarkCalculator({ form, initialRolls }) {
+  render: ({
+    form,
+    initialRolls,
+    isManualSectionCount,
+    sharedSectionCount,
+  }) => {
     const {
       testTying,
       testStretching,
@@ -83,10 +70,12 @@ export const CutMarkCalculator = withForm({
       beamingLoss,
       warpingMachine,
       sectionCount,
+      totalEnds,
+      creelCount,
     } = useStore(form.store, (state) => state.values)
 
     const normalizedTestTying = testTying ?? DEFAULT_TEST_TYING
-    const currentSequence = (cutMarkSequence as CutmarkChunk[]) ?? []
+    const currentSequence = cutMarkSequence as Array<CutmarkChunk>
 
     const normalizedTestStretching = useMemo(() => {
       if (Array.isArray(testStretching)) return testStretching
@@ -94,9 +83,8 @@ export const CutMarkCalculator = withForm({
       return DEFAULT_TEST_STRETCHING
     }, [testStretching])
 
-    const { activeSequence, rollsChanged, calculations } = useMemo(() => {
-      const rollsChanged = areRollsChanged(currentSequence, initialRolls)
-      const shouldUseDefault = currentSequence.length === 0 || rollsChanged
+    const { activeSequence, calculations } = useMemo(() => {
+      const shouldUseDefault = currentSequence.length === 0
 
       const sequence = shouldUseDefault
         ? createDefaultSequence(
@@ -106,13 +94,51 @@ export const CutMarkCalculator = withForm({
           )
         : currentSequence
 
-      const rawLength = calculateTotalLength(sequence)
+      const hasRolls =
+        initialRolls.length > 0 || sequence.some((item) => item.type === 'roll')
 
-      // beamingLoss maksimum yang masih membuat totalLength ≤ coneLength,
-      // dihitung pakai sectionCount yang berlaku (bukan beamingLoss yang sedang diketik)
-      const referenceSectionCount =
-        sectionCount && sectionCount > 0 ? sectionCount : MIN_SECTION_COUNT
-      const maxBeamingLoss =
+      if (!hasRolls) {
+        return {
+          activeSequence: sequence,
+          calculations: {
+            sectionLength: 0,
+            sectionCount: MIN_SECTION_COUNT,
+            totalLength: 0,
+            formula: '',
+            maxBeamingLoss: 0,
+            clampedBeamingLoss:
+              warpingMachine === 'BENN_KM' || beamingLoss == null
+                ? beamingLoss
+                : 0,
+          },
+        }
+      }
+
+      const rawLength = calculateTotalLength(sequence)
+      const hasConeLength = (coneLength ?? 0) > 0
+
+      // Cone sudah habis (atau belum pernah diisi) — jangan diamkan field
+      // lama (itu yang bikin totalLength "nyangkut"/stale di summary card).
+      // Paksa eksplisit ke 0 supaya kalkulasi turunan (mis. totalUsed di
+      // fabric-constructions-form.tsx) selalu merefleksikan kondisi terkini.
+      if (!hasConeLength) {
+        return {
+          activeSequence: sequence,
+          calculations: {
+            sectionLength: 0,
+            sectionCount: MIN_SECTION_COUNT,
+            totalLength: 0,
+            formula: generateFormula(sequence),
+            maxBeamingLoss: 0,
+            clampedBeamingLoss:
+              warpingMachine === 'BENN_KM' || beamingLoss == null
+                ? beamingLoss
+                : 0,
+          },
+        }
+      }
+
+      const computeMaxBeamingLoss = (referenceSectionCount: number) =>
         warpingMachine === 'BENN_KM'
           ? 0
           : calculateMaxBeamingLoss(
@@ -121,25 +147,78 @@ export const CutMarkCalculator = withForm({
               referenceSectionCount,
             )
 
-      // Clamp beamingLoss supaya tidak melebihi batas
-      const clampedBeamingLoss =
-        warpingMachine === 'BENN_KM'
-          ? 0
-          : Math.max(30, Math.min(beamingLoss ?? 30, maxBeamingLoss))
+      const computeClampedBeamingLoss = (maxLoss: number) => {
+        if (warpingMachine === 'BENN_KM') return 0
+        if (beamingLoss === undefined || beamingLoss === null) {
+          return beamingLoss
+        }
+        return Math.max(0, Math.min(beamingLoss, maxLoss))
+      }
 
-      const sectionLength =
+      // --- Pass 1: perkiraan awal, pakai sectionCount yang saat ini
+      // tersimpan di form (bisa jadi hasil manual user, atau sisa dari
+      // clamp render sebelumnya) sekadar sebagai referensi awal.
+      const initialReferenceSectionCount =
+        sectionCount && sectionCount > 0 ? sectionCount : MIN_SECTION_COUNT
+
+      let maxBeamingLoss = computeMaxBeamingLoss(initialReferenceSectionCount)
+      let clampedBeamingLoss = computeClampedBeamingLoss(maxBeamingLoss)
+      let sectionLength =
         warpingMachine === 'BENN_KM'
           ? rawLength
-          : rawLength + clampedBeamingLoss
+          : rawLength + (clampedBeamingLoss ?? 0)
 
+      // Jumlah section maksimum yang secara fisik bisa ditampung coneLength
       const maxSupportedSectionCount = calculateSectionCount(
         coneLength ?? 0,
         sectionLength,
+        warpingMachine,
       )
-      const finalSectionCount =
-        sectionCount && sectionCount > 0
-          ? Math.min(sectionCount, maxSupportedSectionCount)
-          : maxSupportedSectionCount
+
+      // Jumlah section MINIMUM agar coneCount tidak melebihi kapasitas mesin (880 cones).
+      // Semakin sedikit section → semakin banyak cones per section.
+      // Kita cari titik terkecil yang masih aman: coneCount <= 880.
+      const minSectionCountForConeLimit = calculateMinSectionCount(
+        totalEnds ?? 0,
+        warpingMachine,
+        creelCount ?? 1,
+      )
+
+      let finalSectionCount: number
+      if (isManualSectionCount && sectionCount && sectionCount > 0) {
+        // Mode manual (per-entry independen): hormati input user,
+        // tetap clamp ke batas fisik coneLength.
+        finalSectionCount = Math.min(sectionCount, maxSupportedSectionCount)
+      } else if (sharedSectionCount !== undefined && sharedSectionCount > 0) {
+        // Mode multi-entry (shared): pakai nilai dari parent yang dihitung
+        // dari coneLength / sum(sectionLength semua entry).
+        // Tetap clamp ke batas fisik agar tidak melebihi kapasitas cone.
+        finalSectionCount = Math.min(
+          sharedSectionCount,
+          maxSupportedSectionCount,
+        )
+      } else {
+        // Mode auto single-entry: pakai section maksimum yang masih ditampung
+        // coneLength, asal tidak lebih kecil dari batas minimum cone limit.
+        finalSectionCount = Math.max(
+          maxSupportedSectionCount,
+          minSectionCountForConeLimit,
+          MIN_SECTION_COUNT,
+        )
+      }
+
+      // --- Pass 2: begitu sectionCount final berbeda dari referensi awal,
+      // hitung ulang batas beamingLoss supaya angka yang divalidasi/
+      // ditampilkan konsisten dengan sectionCount yang benar-benar dipakai
+      // (bukan referensi sementara dari pass 1).
+      if (finalSectionCount !== initialReferenceSectionCount) {
+        maxBeamingLoss = computeMaxBeamingLoss(finalSectionCount)
+        clampedBeamingLoss = computeClampedBeamingLoss(maxBeamingLoss)
+        sectionLength =
+          warpingMachine === 'BENN_KM'
+            ? rawLength
+            : rawLength + (clampedBeamingLoss ?? 0)
+      }
 
       const totalLength =
         warpingMachine === 'BENN_KM'
@@ -150,7 +229,6 @@ export const CutMarkCalculator = withForm({
 
       return {
         activeSequence: sequence,
-        rollsChanged,
         calculations: {
           sectionLength,
           sectionCount: finalSectionCount,
@@ -169,12 +247,16 @@ export const CutMarkCalculator = withForm({
       beamingLoss,
       warpingMachine,
       sectionCount,
+      isManualSectionCount,
+      totalEnds,
+      creelCount,
+      sharedSectionCount,
     ])
 
     useEffect(() => {
       const updates: Array<[keyof FabricConstructionFormValues, unknown]> = []
 
-      if (rollsChanged || currentSequence.length === 0) {
+      if (currentSequence.length === 0) {
         updates.push(['cutMarkSequence', activeSequence])
       }
       if (form.getFieldValue('cutmarkValue') !== calculations.formula) {
@@ -189,15 +271,14 @@ export const CutMarkCalculator = withForm({
       if (form.getFieldValue('totalLength') !== calculations.totalLength) {
         updates.push(['totalLength', calculations.totalLength])
       }
+
       // Clamp beamingLoss kalau nilainya melebihi batas maksimum
+      // Hanya set field jika nilainya benar-benar berubah dari state (memungkinkan state kosong)
       if (
-        form.getFieldValue('beamingLoss') !==
-        (Number(calculations.clampedBeamingLoss) || 0)
+        calculations.clampedBeamingLoss !== undefined &&
+        form.getFieldValue('beamingLoss') !== calculations.clampedBeamingLoss
       ) {
-        updates.push([
-          'beamingLoss',
-          Number(calculations.clampedBeamingLoss) || 0,
-        ])
+        updates.push(['beamingLoss', calculations.clampedBeamingLoss])
       }
 
       if (updates.length > 0) {
@@ -207,13 +288,7 @@ export const CutMarkCalculator = withForm({
           })
         })
       }
-    }, [
-      activeSequence,
-      calculations,
-      rollsChanged,
-      currentSequence.length,
-      form,
-    ])
+    }, [activeSequence, calculations, currentSequence.length, form])
 
     return null
   },

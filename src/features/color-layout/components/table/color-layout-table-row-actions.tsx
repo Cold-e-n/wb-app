@@ -5,7 +5,6 @@ import { colorLayoutSchema } from '@/types/ColorLayout'
 
 import { DataTableRowActions } from '@/components/data-table/row-actions'
 
-
 type ColorLayoutTableRowActionsProps<TData> = {
   row: Row<TData>
 }

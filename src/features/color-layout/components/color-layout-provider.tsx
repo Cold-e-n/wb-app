@@ -1,4 +1,4 @@
-import type {ColorLayout} from '@/types/ColorLayout';
+import type { ColorLayout } from '@/types/ColorLayout'
 import { createPageProvider } from '@/providers/create-page-provider'
 
 type ColorLayoutDialogType = 'create' | 'update' | 'detail' | 'delete'

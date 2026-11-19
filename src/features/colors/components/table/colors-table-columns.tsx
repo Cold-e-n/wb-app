@@ -1,6 +1,6 @@
 import { ColorsTableRowActions } from './colors-table-row-actions'
 import type { ColumnDef } from '@tanstack/react-table'
-import type {Color} from '@/types/Color';
+import type { Color } from '@/types/Color'
 
 import { Checkbox } from '@/components/ui/checkbox'
 
@@ -15,7 +15,7 @@ export const colorsTableColumns: Array<ColumnDef<Color>> = [
         }
         onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
         aria-label="Select all"
-        className="translate-y-[2px]"
+        className="translate-y-0.5"
       />
     ),
     cell: ({ row }) => (
@@ -25,7 +25,7 @@ export const colorsTableColumns: Array<ColumnDef<Color>> = [
           row.toggleSelected(!!value)
         }}
         aria-label="Select row"
-        className="translate-y-[2px]"
+        className="translate-y-0.5"
       />
     ),
     enableSorting: false,

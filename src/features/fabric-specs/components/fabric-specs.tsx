@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import type { FabricSpecWithRelation } from '@/types/FabricSpec'
-import { Button } from '@/components/ui/button'
+import { Plus } from 'lucide-react'
 import { FabricSpecsProvider } from './fabric-specs-provider'
 import { FabricSpecsTable } from './table/fabric-specs-table'
 import { FabricSpecsDeleteDialog } from './fabric-specs-delete-dialog'
-import { Plus } from 'lucide-react'
+import { FabricSpecsDetailDialog } from './fabric-specs-detail-dialog'
+import type { FabricSpecWithRelation } from '@/types/FabricSpec'
+import { Button } from '@/components/ui/button'
 
 type FabricSpecsProps = {
   data: Array<FabricSpecWithRelation>
@@ -31,6 +32,7 @@ export const FabricSpecs = ({ data }: FabricSpecsProps) => {
 
         <FabricSpecsTable data={data} />
       </div>
+      <FabricSpecsDetailDialog />
       <FabricSpecsDeleteDialog />
     </FabricSpecsProvider>
   )

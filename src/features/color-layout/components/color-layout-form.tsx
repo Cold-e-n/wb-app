@@ -1,9 +1,6 @@
-import { useEffect, useState } from 'react'
-import { useForm } from '@tanstack/react-form'
-import { useNavigate } from '@tanstack/react-router'
-import { useColorLayoutMutation } from '../hooks/use-color-layout'
-import type { ColorContent, ColorLayoutFormValues } from '@/types/ColorLayout'
-import { colorLayoutFormSchema } from '@/types/ColorLayout'
+import { useEffect, useRef } from 'react'
+import { useForm, useStore } from '@tanstack/react-form'
+import type { ColorLayoutFormValues } from '@/types/ColorLayout'
 
 import {
   Accordion,
@@ -11,15 +8,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion'
-import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   Field,
   FieldError,
@@ -28,620 +16,451 @@ import {
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Checkbox } from '@/components/ui/checkbox'
 import { ColorsCombobox } from '@/components/colors-combobox'
 import { FabricsCombobox } from '@/components/fabrics-combobox'
 
-type ColorLayoutFormProps = {
-  mode?: 'create' | 'edit'
-  initialData?: {
-    id: string
-    fabricId: string
-    colorContent: ColorContent
-  }
+type ColorLayoutEntryFormProps = {
+  formValues: ColorLayoutFormValues
+  index?: number
+  onUpdate: (values: ColorLayoutFormValues) => void
 }
 
-export const ColorLayoutForm = ({
-  mode = 'create',
-  initialData,
-}: ColorLayoutFormProps) => {
-  const navigate = useNavigate()
-  const { createMutation, updateMutation, isPending } = useColorLayoutMutation()
-
-  // State untuk menyimpan ID yang dipilih
-  const [fabricId, setFabricId] = useState(initialData?.fabricId ?? '')
-
-  // Parse initialData colorContent for edit mode
-  const getInitialValues = (): ColorLayoutFormValues => {
-    if (mode === 'edit' && initialData?.colorContent) {
-      const content = initialData.colorContent
-      return {
-        fabric: initialData.fabricId,
-        type: (content.type as 'single' | 'double' | 'triple') || 'single',
-        color1: content.color?.[0] || '',
-        color2: content.color?.[1] || '',
-        colorDistance: content.colorDistance || 1,
-        colorPairDistance: content.colorPairDistance || 1,
-        colorCount: content.colorCount || 1,
-        isEdgeTriple: !!content.edgeTriple,
-        edgeTripleColor: content.edgeTriple?.color || '',
-        isIn: !!content.IN,
-        isOut: !!content.OUT,
-        colorInCount: content.IN?.count || 1,
-        colorIn: content.IN?.color || [],
-        colorInDistance: content.IN?.distance || 0,
-        colorOutCount: content.OUT?.count || 1,
-        colorOut: content.OUT?.color || [],
-        colorOutDistance: content.OUT?.distance || 0,
-      }
-    }
-    return {
-      fabric: '',
-      type: 'single',
-      color1: '',
-      color2: '',
-      colorDistance: 1,
-      colorPairDistance: 1,
-      colorCount: 1,
-      isEdgeTriple: false,
-      edgeTripleColor: '',
-      isIn: false,
-      isOut: false,
-      colorInCount: 1,
-      colorIn: [],
-      colorInDistance: 0,
-      colorOutCount: 0,
-      colorOut: [],
-      colorOutDistance: 0,
-    }
-  }
-
+/**
+ * Pure entry form for a single color layout.
+ * Manages its own internal @tanstack/react-form state and syncs
+ * changes up to the parent via `onUpdate`.
+ */
+export const ColorLayoutEntryForm = ({
+  formValues,
+  index = 0,
+  onUpdate,
+}: ColorLayoutEntryFormProps) => {
   const form = useForm({
-    defaultValues: getInitialValues(),
-    validators: {
-      onSubmit: colorLayoutFormSchema,
-    },
-    onSubmit: async ({ value }) => {
-      const colorContent = {
-        type: value.type,
-        ...(value.type === 'single' || value.type === 'triple'
-          ? {
-              color: [value.color1],
-              colorDistance: value.colorDistance,
-              colorCount: value.colorCount,
-            }
-          : {}),
-        ...(value.type === 'double'
-          ? {
-              color: [value.color1, value.color2],
-              colorDistance: value.colorDistance,
-              colorPairDistance: value.colorPairDistance,
-              colorCount: value.colorCount,
-            }
-          : {}),
-
-        ...(value.type === 'double' &&
-        value.isEdgeTriple &&
-        value.edgeTripleColor
-          ? {
-              edgeTriple: {
-                color: value.edgeTripleColor,
-              },
-            }
-          : {}),
-
-        ...(value.isIn && {
-          IN: {
-            color: value.colorIn || [],
-            distance: value.colorInDistance ?? 0,
-            count: value.colorInCount || 1,
-          },
-        }),
-
-        ...(value.isOut && {
-          OUT: {
-            color: value.colorOut || [],
-            distance: value.colorOutDistance ?? 0,
-            count: value.colorOutCount || 1,
-          },
-        }),
-      }
-
-      if (mode === 'edit' && initialData?.id) {
-        await updateMutation.mutateAsync({
-          id: initialData.id,
-          fabricId: value.fabric,
-          colorContent,
-        })
-      } else {
-        await createMutation.mutateAsync({
-          fabricId: value.fabric,
-          colorContent,
-        })
-      }
-
-      navigate({ to: '/color-layouts' })
-    },
+    defaultValues: formValues,
   })
 
-  const [isInValue, setIsInValue] = useState(!!initialData?.colorContent?.IN)
-  const [isOutValue, setIsOutValue] = useState(!!initialData?.colorContent?.OUT)
-  const [isEdgeTripleValue, setIsEdgeTripleValue] = useState(
-    !!initialData?.colorContent?.edgeTriple,
-  )
+  const values = useStore(form.store, (s) => s.values)
+  const lastSyncedRef = useRef(formValues)
 
+  // Sync to parent on every change
   useEffect(() => {
-    const unsubscribe = form.store.subscribe(() => {
-      const fabricValue = form.getFieldValue('fabric') ?? ''
+    if (JSON.stringify(values) !== JSON.stringify(lastSyncedRef.current)) {
+      lastSyncedRef.current = values
+      onUpdate(values)
+    }
+  }, [values, onUpdate])
 
-      if (fabricValue !== fabricId) {
-        setFabricId(fabricValue)
-      }
+  // Sync from parent (if parent overrides)
+  useEffect(() => {
+    lastSyncedRef.current = formValues
+  }, [formValues])
 
-      setIsInValue(form.getFieldValue('isIn') ?? false)
-      setIsOutValue(form.getFieldValue('isOut') ?? false)
-      setIsEdgeTripleValue(form.getFieldValue('isEdgeTriple') ?? false)
-    })
-
-    return unsubscribe
-  }, [fabricId, form])
+  const isIn = useStore(form.store, (s) => s.values.isIn ?? false)
+  const isOut = useStore(form.store, (s) => s.values.isOut ?? false)
+  const isEdgeTriple = useStore(
+    form.store,
+    (s) => s.values.isEdgeTriple ?? false,
+  )
+  const type = useStore(form.store, (s) => s.values.type)
 
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <CardTitle>Detail Layout</CardTitle>
-      </CardHeader>
-
-      <CardContent>
-        <form
-          id="color-layout-form"
-          onSubmit={(e) => {
-            e.preventDefault()
-            form.handleSubmit()
-          }}
-        >
-          <FieldGroup>
-            {/* Pilih Kain */}
-            <form.Field
-              name="fabric"
-              validators={{
-                onBlur: ({ value }) => {
-                  if (!value || value.trim() === '') {
-                    return 'Kain harus dipilih'
-                  }
-                  return undefined
-                },
-              }}
-            >
-              {(field) => {
-                const isInvalid =
-                  field.state.meta.isTouched &&
-                  field.state.meta.errors.length > 0
-
-                return (
-                  <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor={field.name}>Kain *</FieldLabel>
-                    <FabricsCombobox
-                      fieldName={field.name}
-                      value={field.state.value}
-                      onChange={(value) => field.handleChange(value)}
-                    />
-                    {isInvalid && (
-                      <FieldError>
-                        {field.state.meta.errors.join(', ')}
-                      </FieldError>
-                    )}
-                  </Field>
-                )
-              }}
-            </form.Field>
-
-            {/* Tipe Tabs */}
-            <form.Field name="type">
-              {(field) => (
-                <Field>
-                  <FieldLabel>Tipe</FieldLabel>
-                  <Tabs
-                    value={field.state.value}
-                    onValueChange={(value) =>
-                      field.handleChange(
-                        value as 'single' | 'double' | 'triple',
-                      )
-                    }
-                    className="w-full"
-                  >
-                    <TabsList className="grid w-full grid-cols-3">
-                      <TabsTrigger value="single">Single</TabsTrigger>
-                      <TabsTrigger value="double">Double</TabsTrigger>
-                      <TabsTrigger value="triple">Triple</TabsTrigger>
-                    </TabsList>
-
-                    {/* Single & Triple Content */}
-                    {(field.state.value === 'single' ||
-                      field.state.value === 'triple') && (
-                      <div className="mt-4 space-y-4 rounded-lg border p-4">
-                        <form.Field name="color1">
-                          {(subField) => (
-                            <Field>
-                              <FieldLabel>Benang Warna</FieldLabel>
-                              <ColorsCombobox
-                                value={subField.state.value}
-                                onChange={(val) => subField.handleChange(val)}
-                              />
-                            </Field>
-                          )}
-                        </form.Field>
-
-                        <div className="grid grid-cols-2 gap-4">
-                          <form.Field name="colorDistance">
-                            {(subField) => (
-                              <Field>
-                                <FieldLabel>Jarak Warna</FieldLabel>
-                                <Input
-                                  type="number"
-                                  value={subField.state.value}
-                                  onChange={(e) =>
-                                    subField.handleChange(
-                                      Number(e.target.value),
-                                    )
-                                  }
-                                  min={1}
-                                />
-                              </Field>
-                            )}
-                          </form.Field>
-
-                          <form.Field name="colorCount">
-                            {(subField) => (
-                              <Field>
-                                <FieldLabel>Jumlah Warna</FieldLabel>
-                                <Input
-                                  type="number"
-                                  value={subField.state.value}
-                                  onChange={(e) =>
-                                    subField.handleChange(
-                                      Number(e.target.value),
-                                    )
-                                  }
-                                  min={1}
-                                />
-                              </Field>
-                            )}
-                          </form.Field>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Double Content */}
-                    {field.state.value === 'double' && (
-                      <div className="mt-4 space-y-5 rounded-lg border p-4">
-                        <div className="grid grid-cols-2 gap-4">
-                          <form.Field name="color1">
-                            {(subField) => (
-                              <Field>
-                                <FieldLabel>Benang Warna 1</FieldLabel>
-                                <ColorsCombobox
-                                  value={subField.state.value}
-                                  onChange={(val) => subField.handleChange(val)}
-                                />
-                              </Field>
-                            )}
-                          </form.Field>
-                          <form.Field name="color2">
-                            {(subField) => (
-                              <Field>
-                                <FieldLabel>Benang Warna 2</FieldLabel>
-                                <ColorsCombobox
-                                  value={subField.state.value}
-                                  onChange={(val) => subField.handleChange(val)}
-                                />
-                              </Field>
-                            )}
-                          </form.Field>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4">
-                          <form.Field name="colorDistance">
-                            {(subField) => (
-                              <Field>
-                                <FieldLabel>
-                                  Jarak Warna (1 pasang warna ke pasangan
-                                  lainnya)
-                                </FieldLabel>
-                                <Input
-                                  type="number"
-                                  value={subField.state.value}
-                                  onChange={(e) =>
-                                    subField.handleChange(
-                                      Number(e.target.value),
-                                    )
-                                  }
-                                />
-                              </Field>
-                            )}
-                          </form.Field>
-
-                          <form.Field name="colorPairDistance">
-                            {(subField) => (
-                              <Field>
-                                <FieldLabel>
-                                  Jarak Warna (warna ke warna dalam satu pasang)
-                                </FieldLabel>
-                                <Input
-                                  type="number"
-                                  value={subField.state.value}
-                                  onChange={(e) =>
-                                    subField.handleChange(
-                                      Number(e.target.value),
-                                    )
-                                  }
-                                />
-                              </Field>
-                            )}
-                          </form.Field>
-                        </div>
-
-                        <form.Field name="colorCount">
-                          {(subField) => (
-                            <Field>
-                              <FieldLabel>Jumlah Warna</FieldLabel>
-                              <Input
-                                type="number"
-                                value={subField.state.value}
-                                onChange={(e) =>
-                                  subField.handleChange(Number(e.target.value))
-                                }
-                              />
-                            </Field>
-                          )}
-                        </form.Field>
-                      </div>
-                    )}
-                  </Tabs>
-                </Field>
+    <FieldGroup className="gap-4">
+      {/* Pilih Kain */}
+      <form.Field
+        name="fabric"
+        validators={{
+          onBlur: ({ value }) => {
+            if (!value || value.trim() === '') return 'Kain harus dipilih'
+            return undefined
+          },
+        }}
+      >
+        {(field) => {
+          const isInvalid =
+            field.state.meta.isTouched && field.state.meta.errors.length > 0
+          return (
+            <Field data-invalid={isInvalid}>
+              <FieldLabel htmlFor={`fabric-${index}`}>Kain *</FieldLabel>
+              <FabricsCombobox
+                fieldName={`fabric-${index}`}
+                value={field.state.value}
+                onChange={(value) => field.handleChange(value)}
+              />
+              {isInvalid && (
+                <FieldError>{field.state.meta.errors.join(', ')}</FieldError>
               )}
-            </form.Field>
+            </Field>
+          )
+        }}
+      </form.Field>
 
-            {/* In/Out Checkboxes */}
-            <div className="grid grid-cols-3 gap-6 pt-2">
-              {/* IN Section */}
-              <div className="flex flex-col gap-2">
-                <form.Field name="isIn">
-                  {(field) => (
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        id="isIn"
-                        checked={field.state.value}
-                        onCheckedChange={(checked) =>
-                          field.handleChange(!!checked)
-                        }
-                      />
-                      <FieldLabel htmlFor="isIn" className="mb-0">
-                        IN
-                      </FieldLabel>
-                    </div>
-                  )}
-                </form.Field>
+      {/* Tipe Tabs */}
+      <form.Field name="type">
+        {(field) => (
+          <Field>
+            <FieldLabel>Tipe</FieldLabel>
+            <Tabs
+              value={field.state.value}
+              onValueChange={(value) =>
+                field.handleChange(value as 'single' | 'double' | 'triple')
+              }
+              className="w-full"
+            >
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="single">Single</TabsTrigger>
+                <TabsTrigger value="double">Double</TabsTrigger>
+                <TabsTrigger value="triple">Triple</TabsTrigger>
+              </TabsList>
 
-                {isInValue && (
-                  <Accordion
-                    type="single"
-                    collapsible
-                    className="w-full"
-                    defaultValue="in-content"
-                  >
-                    <AccordionItem value="in-content" className="border-none">
-                      <AccordionTrigger className="py-2 text-sm font-medium hover:no-underline">
-                        Konfigurasi IN
-                      </AccordionTrigger>
-                      <AccordionContent className="space-y-4 px-1 pt-2">
-                        <form.Field name="colorInCount">
-                          {(field) => (
-                            <Field>
-                              <FieldLabel>Jumlah Warna</FieldLabel>
-                              <Input
-                                type="number"
-                                value={field.state.value}
-                                onChange={(e) =>
-                                  field.handleChange(Number(e.target.value))
-                                }
-                                min={1}
-                              />
-                            </Field>
-                          )}
-                        </form.Field>
-
-                        {/* Dynamic IN Color Comboboxes */}
-                        <form.Subscribe
-                          selector={(state) => state.values.colorInCount}
-                        >
-                          {(colorInCount) =>
-                            Array.from({
-                              length: colorInCount || 1,
-                            }).map((_, index) => (
-                              <form.Field
-                                key={`colorIn-${index}`}
-                                name={`colorIn[${index}]`}
-                              >
-                                {(subField) => (
-                                  <Field>
-                                    <FieldLabel>
-                                      Benang Warna {index + 1}
-                                    </FieldLabel>
-                                    <ColorsCombobox
-                                      value={subField.state.value}
-                                      onChange={(val) =>
-                                        subField.handleChange(val)
-                                      }
-                                    />
-                                  </Field>
-                                )}
-                              </form.Field>
-                            ))
-                          }
-                        </form.Subscribe>
-
-                        <form.Field name="colorInDistance">
-                          {(field) => (
-                            <Field>
-                              <FieldLabel>Jarak Warna</FieldLabel>
-                              <Input
-                                type="number"
-                                value={field.state.value}
-                                onChange={(e) =>
-                                  field.handleChange(Number(e.target.value))
-                                }
-                                min={0}
-                              />
-                            </Field>
-                          )}
-                        </form.Field>
-                      </AccordionContent>
-                    </AccordionItem>
-                  </Accordion>
-                )}
-              </div>
-
-              {/* OUT Section */}
-              <div className="flex flex-col gap-2">
-                <form.Field name="isOut">
-                  {(field) => (
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        id="isOut"
-                        checked={field.state.value}
-                        onCheckedChange={(checked) =>
-                          field.handleChange(!!checked)
-                        }
-                      />
-                      <FieldLabel htmlFor="isOut" className="mb-0">
-                        OUT
-                      </FieldLabel>
-                    </div>
-                  )}
-                </form.Field>
-
-                {isOutValue && (
-                  <Accordion
-                    type="single"
-                    collapsible
-                    className="w-full"
-                    defaultValue="out-content"
-                  >
-                    <AccordionItem value="out-content" className="border-none">
-                      <AccordionTrigger className="py-2 text-sm font-medium hover:no-underline">
-                        Konfigurasi OUT
-                      </AccordionTrigger>
-                      <AccordionContent className="space-y-4 px-1 pt-2">
-                        <form.Field name="colorOutCount">
-                          {(field) => (
-                            <Field>
-                              <FieldLabel>Jumlah Warna</FieldLabel>
-                              <Input
-                                type="number"
-                                value={field.state.value}
-                                onChange={(e) =>
-                                  field.handleChange(Number(e.target.value))
-                                }
-                                min={1}
-                              />
-                            </Field>
-                          )}
-                        </form.Field>
-
-                        {/* Dynamic OUT Color Comboboxes */}
-                        <form.Subscribe
-                          selector={(state) => state.values.colorOutCount}
-                        >
-                          {(colorOutCount) =>
-                            Array.from({
-                              length: colorOutCount || 1,
-                            }).map((_, index) => (
-                              <form.Field
-                                key={`colorOut-${index}`}
-                                name={`colorOut[${index}]`}
-                              >
-                                {(subField) => (
-                                  <Field>
-                                    <FieldLabel>
-                                      Benang Warna {index + 1}
-                                    </FieldLabel>
-                                    <ColorsCombobox
-                                      value={subField.state.value}
-                                      onChange={(val) =>
-                                        subField.handleChange(val)
-                                      }
-                                    />
-                                  </Field>
-                                )}
-                              </form.Field>
-                            ))
-                          }
-                        </form.Subscribe>
-
-                        <form.Field name="colorOutDistance">
-                          {(field) => (
-                            <Field>
-                              <FieldLabel>Jarak Warna</FieldLabel>
-                              <Input
-                                type="number"
-                                value={field.state.value}
-                                onChange={(e) =>
-                                  field.handleChange(Number(e.target.value))
-                                }
-                                min={0}
-                              />
-                            </Field>
-                          )}
-                        </form.Field>
-                      </AccordionContent>
-                    </AccordionItem>
-                  </Accordion>
-                )}
-              </div>
-
-              {/* Edge Triple */}
-              <div className="flex flex-col gap-2 pt-2">
-                <form.Field name="isEdgeTriple">
-                  {(field) => (
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        id="isEdgeTriple"
-                        checked={field.state.value}
-                        onCheckedChange={(checked) =>
-                          field.handleChange(!!checked)
-                        }
-                      />
-                      <FieldLabel htmlFor="isEdgeTriple" className="mb-0">
-                        Triple (seksi pertama &amp; terakhir)
-                      </FieldLabel>
-                    </div>
-                  )}
-                </form.Field>
-
-                {isEdgeTripleValue && (
-                  <form.Field name="edgeTripleColor">
+              {/* Single & Triple */}
+              {(type === 'single' || type === 'triple') && (
+                <div className="mt-4 space-y-4 rounded-lg border p-4">
+                  <form.Field name="color1">
                     {(subField) => (
                       <Field>
                         <FieldLabel>Benang Warna</FieldLabel>
                         <ColorsCombobox
-                          value={subField.state.value}
+                          value={subField.state.value ?? ''}
                           onChange={(val) => subField.handleChange(val)}
                         />
                       </Field>
                     )}
                   </form.Field>
-                )}
-              </div>
-            </div>
-          </FieldGroup>
-        </form>
-      </CardContent>
 
-      <CardFooter>
-        <Button type="submit" form="color-layout-form" disabled={isPending}>
-          {isPending ? 'Menyimpan...' : mode === 'edit' ? 'Simpan' : 'Buat'}
-        </Button>
-      </CardFooter>
-    </Card>
+                  <div className="grid grid-cols-2 gap-4">
+                    <form.Field name="colorDistance">
+                      {(subField) => (
+                        <Field>
+                          <FieldLabel>Jarak Warna</FieldLabel>
+                          <Input
+                            type="number"
+                            value={subField.state.value}
+                            onChange={(e) =>
+                              subField.handleChange(Number(e.target.value))
+                            }
+                            min={1}
+                          />
+                        </Field>
+                      )}
+                    </form.Field>
+
+                    <form.Field name="colorCount">
+                      {(subField) => (
+                        <Field>
+                          <FieldLabel>Jumlah Warna</FieldLabel>
+                          <Input
+                            type="number"
+                            value={subField.state.value}
+                            onChange={(e) =>
+                              subField.handleChange(Number(e.target.value))
+                            }
+                            min={1}
+                          />
+                        </Field>
+                      )}
+                    </form.Field>
+                  </div>
+                </div>
+              )}
+
+              {/* Double */}
+              {type === 'double' && (
+                <div className="mt-4 space-y-5 rounded-lg border p-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <form.Field name="color1">
+                      {(subField) => (
+                        <Field>
+                          <FieldLabel>Benang Warna 1</FieldLabel>
+                          <ColorsCombobox
+                            value={subField.state.value ?? ''}
+                            onChange={(val) => subField.handleChange(val)}
+                          />
+                        </Field>
+                      )}
+                    </form.Field>
+                    <form.Field name="color2">
+                      {(subField) => (
+                        <Field>
+                          <FieldLabel>Benang Warna 2</FieldLabel>
+                          <ColorsCombobox
+                            value={subField.state.value ?? ''}
+                            onChange={(val) => subField.handleChange(val)}
+                          />
+                        </Field>
+                      )}
+                    </form.Field>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <form.Field name="colorDistance">
+                      {(subField) => (
+                        <Field>
+                          <FieldLabel>
+                            Jarak Warna (1 pasang warna ke pasangan lainnya)
+                          </FieldLabel>
+                          <Input
+                            type="number"
+                            value={subField.state.value}
+                            onChange={(e) =>
+                              subField.handleChange(Number(e.target.value))
+                            }
+                          />
+                        </Field>
+                      )}
+                    </form.Field>
+
+                    <form.Field name="colorPairDistance">
+                      {(subField) => (
+                        <Field>
+                          <FieldLabel>
+                            Jarak Warna (warna ke warna dalam satu pasang)
+                          </FieldLabel>
+                          <Input
+                            type="number"
+                            value={subField.state.value}
+                            onChange={(e) =>
+                              subField.handleChange(Number(e.target.value))
+                            }
+                          />
+                        </Field>
+                      )}
+                    </form.Field>
+                  </div>
+
+                  <form.Field name="colorCount">
+                    {(subField) => (
+                      <Field>
+                        <FieldLabel>Jumlah Warna</FieldLabel>
+                        <Input
+                          type="number"
+                          value={subField.state.value}
+                          onChange={(e) =>
+                            subField.handleChange(Number(e.target.value))
+                          }
+                        />
+                      </Field>
+                    )}
+                  </form.Field>
+                </div>
+              )}
+            </Tabs>
+          </Field>
+        )}
+      </form.Field>
+
+      {/* IN / OUT / EdgeTriple */}
+      <div className="grid grid-cols-3 gap-6 pt-2">
+        {/* IN */}
+        <div className="flex flex-col gap-2">
+          <form.Field name="isIn">
+            {(field) => (
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id={`isIn-${index}`}
+                  checked={field.state.value ?? false}
+                  onCheckedChange={(checked) => field.handleChange(!!checked)}
+                />
+                <FieldLabel htmlFor={`isIn-${index}`} className="mb-0">
+                  IN
+                </FieldLabel>
+              </div>
+            )}
+          </form.Field>
+
+          {isIn && (
+            <Accordion
+              type="single"
+              collapsible
+              className="w-full"
+              defaultValue="in-content"
+            >
+              <AccordionItem value="in-content" className="border-none">
+                <AccordionTrigger className="py-2 text-sm font-medium hover:no-underline">
+                  Konfigurasi IN
+                </AccordionTrigger>
+                <AccordionContent className="space-y-4 px-1 pt-2">
+                  <form.Field name="colorInCount">
+                    {(field) => (
+                      <Field>
+                        <FieldLabel>Jumlah Warna</FieldLabel>
+                        <Input
+                          type="number"
+                          value={field.state.value}
+                          onChange={(e) =>
+                            field.handleChange(Number(e.target.value))
+                          }
+                          min={1}
+                        />
+                      </Field>
+                    )}
+                  </form.Field>
+
+                  <form.Subscribe selector={(s) => s.values.colorInCount}>
+                    {(colorInCount) =>
+                      Array.from({ length: colorInCount || 1 }).map((_, i) => (
+                        <form.Field key={`colorIn-${i}`} name={`colorIn[${i}]`}>
+                          {(subField) => (
+                            <Field>
+                              <FieldLabel>Benang Warna {i + 1}</FieldLabel>
+                              <ColorsCombobox
+                                value={subField.state.value ?? ''}
+                                onChange={(val) => subField.handleChange(val)}
+                              />
+                            </Field>
+                          )}
+                        </form.Field>
+                      ))
+                    }
+                  </form.Subscribe>
+
+                  <form.Field name="colorInDistance">
+                    {(field) => (
+                      <Field>
+                        <FieldLabel>Jarak Warna</FieldLabel>
+                        <Input
+                          type="number"
+                          value={field.state.value}
+                          onChange={(e) =>
+                            field.handleChange(Number(e.target.value))
+                          }
+                          min={0}
+                        />
+                      </Field>
+                    )}
+                  </form.Field>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          )}
+        </div>
+
+        {/* OUT */}
+        <div className="flex flex-col gap-2">
+          <form.Field name="isOut">
+            {(field) => (
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id={`isOut-${index}`}
+                  checked={field.state.value ?? false}
+                  onCheckedChange={(checked) => field.handleChange(!!checked)}
+                />
+                <FieldLabel htmlFor={`isOut-${index}`} className="mb-0">
+                  OUT
+                </FieldLabel>
+              </div>
+            )}
+          </form.Field>
+
+          {isOut && (
+            <Accordion
+              type="single"
+              collapsible
+              className="w-full"
+              defaultValue="out-content"
+            >
+              <AccordionItem value="out-content" className="border-none">
+                <AccordionTrigger className="py-2 text-sm font-medium hover:no-underline">
+                  Konfigurasi OUT
+                </AccordionTrigger>
+                <AccordionContent className="space-y-4 px-1 pt-2">
+                  <form.Field name="colorOutCount">
+                    {(field) => (
+                      <Field>
+                        <FieldLabel>Jumlah Warna</FieldLabel>
+                        <Input
+                          type="number"
+                          value={field.state.value}
+                          onChange={(e) =>
+                            field.handleChange(Number(e.target.value))
+                          }
+                          min={1}
+                        />
+                      </Field>
+                    )}
+                  </form.Field>
+
+                  <form.Subscribe selector={(s) => s.values.colorOutCount}>
+                    {(colorOutCount) =>
+                      Array.from({ length: colorOutCount || 1 }).map((_, i) => (
+                        <form.Field
+                          key={`colorOut-${i}`}
+                          name={`colorOut[${i}]`}
+                        >
+                          {(subField) => (
+                            <Field>
+                              <FieldLabel>Benang Warna {i + 1}</FieldLabel>
+                              <ColorsCombobox
+                                value={subField.state.value ?? ''}
+                                onChange={(val) => subField.handleChange(val)}
+                              />
+                            </Field>
+                          )}
+                        </form.Field>
+                      ))
+                    }
+                  </form.Subscribe>
+
+                  <form.Field name="colorOutDistance">
+                    {(field) => (
+                      <Field>
+                        <FieldLabel>Jarak Warna</FieldLabel>
+                        <Input
+                          type="number"
+                          value={field.state.value}
+                          onChange={(e) =>
+                            field.handleChange(Number(e.target.value))
+                          }
+                          min={0}
+                        />
+                      </Field>
+                    )}
+                  </form.Field>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          )}
+        </div>
+
+        {/* Edge Triple */}
+        <div className="flex flex-col gap-2 pt-2">
+          <form.Field name="isEdgeTriple">
+            {(field) => (
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id={`isEdgeTriple-${index}`}
+                  checked={field.state.value ?? false}
+                  onCheckedChange={(checked) => field.handleChange(!!checked)}
+                />
+                <FieldLabel htmlFor={`isEdgeTriple-${index}`} className="mb-0">
+                  Triple (seksi pertama &amp; terakhir)
+                </FieldLabel>
+              </div>
+            )}
+          </form.Field>
+
+          {isEdgeTriple && (
+            <form.Field name="edgeTripleColor">
+              {(subField) => (
+                <Field>
+                  <FieldLabel>Benang Warna</FieldLabel>
+                  <ColorsCombobox
+                    value={subField.state.value ?? ''}
+                    onChange={(val) => subField.handleChange(val)}
+                  />
+                </Field>
+              )}
+            </form.Field>
+          )}
+        </div>
+      </div>
+    </FieldGroup>
   )
 }
+
+// ---------------------------------------------------------------------------
+// Legacy wrapper kept for backward-compat with edit route.
+// Edit route still imports ColorLayoutForm; migrate to ColorLayoutEditForm
+// once this refactor is complete.
+// ---------------------------------------------------------------------------
+export { ColorLayoutForm } from './color-layout-edit-form'

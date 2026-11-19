@@ -1,7 +1,7 @@
 import { BookSearch, Pencil, Trash2 } from 'lucide-react'
-import type { Row } from '@tanstack/react-table'
 import { useFabricConstructionsContext } from '../fabric-constructions-provider'
-import { fabricConstructionSchema } from '@/types/FabricConstruction'
+import type { Row } from '@tanstack/react-table'
+import type { FabricConstructionWithRelation } from '@/types/FabricConstruction'
 import { DataTableRowActions } from '@/components/data-table/row-actions'
 
 type FabricConstructionsTableRowActionsProps<TData> = {
@@ -11,8 +11,17 @@ type FabricConstructionsTableRowActionsProps<TData> = {
 export const FabricConstructionsTableRowActions = <TData,>({
   row,
 }: FabricConstructionsTableRowActionsProps<TData>) => {
-  const fabricConstruction = fabricConstructionSchema.parse(row.original)
+  const fabricConstruction =
+    row.original as Partial<FabricConstructionWithRelation> & {
+      constructionId: string
+      parentConstructionId?: string | null
+      id: string
+    }
   const { setOpen, setCurrentRow } = useFabricConstructionsContext()
+
+  const hasRelation =
+    Boolean(fabricConstruction.parentConstructionId) ||
+    Boolean(fabricConstruction.hasChildren)
 
   return (
     <DataTableRowActions
@@ -21,7 +30,18 @@ export const FabricConstructionsTableRowActions = <TData,>({
           type: 'item',
           label: 'Detail',
           icon: BookSearch,
-          href: `/fabric-constructions/${fabricConstruction.constructionId}`,
+          ...(hasRelation
+            ? {
+                href: `/fabric-constructions/${fabricConstruction.constructionId}`,
+              }
+            : {
+                onClick: () => {
+                  setCurrentRow(
+                    fabricConstruction as FabricConstructionWithRelation,
+                  )
+                  setOpen('detail')
+                },
+              }),
         },
         {
           type: 'item',
@@ -37,7 +57,7 @@ export const FabricConstructionsTableRowActions = <TData,>({
           label: 'Hapus',
           icon: Trash2,
           onClick: () => {
-            setCurrentRow(fabricConstruction)
+            setCurrentRow(fabricConstruction as FabricConstructionWithRelation)
             setOpen('delete')
           },
         },

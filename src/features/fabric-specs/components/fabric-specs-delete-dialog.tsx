@@ -30,7 +30,8 @@ export const FabricSpecsDeleteDialog = () => {
         <AlertDialogHeader>
           <AlertDialogTitle>Hapus Spesifikasi Kain?</AlertDialogTitle>
           <AlertDialogDescription>
-            Tindakan ini tidak dapat dibatalkan. Ini akan menghapus data spesifikasi secara permanen.
+            Tindakan ini tidak dapat dibatalkan. Ini akan menghapus data
+            spesifikasi secara permanen.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

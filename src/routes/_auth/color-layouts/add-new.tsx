@@ -7,7 +7,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 
-import { ColorLayoutForm } from '@/features/color-layout/components/color-layout-form'
+import { ColorLayoutsForm } from '@/features/color-layout/components/color-layouts-form'
 
 const RouteComponent = () => {
   return (
@@ -39,7 +39,7 @@ const RouteComponent = () => {
         </div>
       </div>
 
-      <ColorLayoutForm />
+      <ColorLayoutsForm />
     </div>
   )
 }

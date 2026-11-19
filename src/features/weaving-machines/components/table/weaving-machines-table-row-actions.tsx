@@ -1,7 +1,7 @@
 import { Pencil, Trash2 } from 'lucide-react'
-import { Row } from '@tanstack/react-table'
 import { useWeavingMachinesContext } from '../weaving-machines-provider'
-import { WeavingMachine } from '@/types/WeavingMachine'
+import type { Row } from '@tanstack/react-table'
+import type { WeavingMachine } from '@/types/WeavingMachine'
 import { DataTableRowActions } from '@/components/data-table/row-actions'
 
 interface WeavingMachinesTableRowActionsProps {

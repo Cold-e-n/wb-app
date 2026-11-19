@@ -4,8 +4,7 @@ import { ColorsTable } from './table/colors-table'
 import { ColorsDialogs } from './colors-dialogs'
 import { ColorsDeleteDialog } from './colors-delete-dialog'
 
-
-import type {Color} from '@/types/Color';
+import type { Color } from '@/types/Color'
 import { Button } from '@/components/ui/button'
 
 type ColorsProps = {

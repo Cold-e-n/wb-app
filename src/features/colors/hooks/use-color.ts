@@ -9,7 +9,6 @@ import { useRouter } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import * as Api from '../api/colors.api'
 
-
 export const getColorsQueryOptions = queryOptions({
   queryKey: ['colors'],
   queryFn: () => Api.getColors(),
@@ -96,7 +95,7 @@ export const useColorsMutation = () => {
   })
 
   const deleteManyMutation = useMutation({
-    mutationFn: async (data: { ids: string[] }) => {
+    mutationFn: async (data: { ids: Array<string> }) => {
       return Api.deleteManyColors({ data })
     },
     onSuccess: (result) => {

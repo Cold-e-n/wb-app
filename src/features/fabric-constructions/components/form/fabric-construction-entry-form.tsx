@@ -1,15 +1,23 @@
-import { useMemo, useState, useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '@tanstack/react-form'
-import { useAppForm } from '../../hooks/use-fabric-contructions-form'
+import { CheckCircle2 } from 'lucide-react'
 
+import { WarpingEntryForm } from './entry/warping-entry-form'
+import { BeamingEntryForm } from './entry/beaming-entry-form'
 import type {
   FabricConstructionFormEntry,
   FabricConstructionFormValues,
 } from '@/types/FabricConstruction'
 import type { FabricSpecWithRelation } from '@/types/FabricSpec'
-import type { CutmarkItem, CutmarkCombination } from '@/types/Cutmark'
+import type { CutmarkCombination, CutmarkItem } from '@/types/Cutmark'
+import { useAppForm } from '@/hooks/use-app-form'
 
-import { cn, fringeWidth } from '@/lib/utils'
+import {
+  cn,
+  fringeWidth,
+  normalizeFabricLength,
+  normalizeFabricWidth,
+} from '@/lib/utils'
 import { generateCutmarkCombinations, parseCutmarkChunks } from '@/lib/cutmark'
 
 import {
@@ -20,18 +28,21 @@ import {
 } from '@/components/ui/accordion'
 import {
   Field,
+  FieldContent,
   FieldError,
   FieldGroup,
   FieldLabel,
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from '@/components/ui/input-group'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 import { FabricsCombobox } from '@/components/fabrics-combobox'
-import { WarpingEntryForm } from './entry/warping-entry-form'
-import { BeamingEntryForm } from './entry/beaming-entry-form'
 import { CutMarkCalculator } from '@/components/cutmark-calculator'
-
-import { CheckCircle2 } from 'lucide-react'
 
 interface FabricConstructionFormEntryProps {
   entry: FabricConstructionFormEntry
@@ -39,6 +50,16 @@ interface FabricConstructionFormEntryProps {
   onUpdate: (values: FabricConstructionFormValues) => void
   isEditMode: boolean
   fabricSpecs: Array<FabricSpecWithRelation> | undefined
+  isSingleEntry: boolean
+  showSideBySide: boolean
+  /** Jumlah section untuk kain ini dari rencana section parent (mode multi-kain).
+   *  undefined selama rencana belum bisa dihitung. */
+  sharedSectionCount?: number
+  /** Berubah saat struktur multi-kain berubah (jumlah kain, spek, roll, mesin);
+   *  dipakai untuk mereset flag manual section. */
+  planStructureKey?: string
+  /** ID spek kain ke-1, dipakai sebagai acuan default spek untuk kain ke-2 dst. */
+  referenceSpecId?: string
 }
 
 export const FabricConstructionEntryForm = ({
@@ -47,8 +68,14 @@ export const FabricConstructionEntryForm = ({
   onUpdate,
   isEditMode,
   fabricSpecs,
+  isSingleEntry,
+  showSideBySide,
+  sharedSectionCount,
+  planStructureKey,
+  referenceSpecId,
 }: FabricConstructionFormEntryProps) => {
   const [selectedFabricId, setSelectedFabricId] = useState<string>(
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     entry.formValues.fabricId ?? '',
   )
   const [accordionValue, setAccordionValue] = useState<string>('')
@@ -58,19 +85,69 @@ export const FabricConstructionEntryForm = ({
   const [isManualCombo, setIsManualCombo] = useState<boolean>(false)
   const [kanbanKey, setKanbanKey] = useState<number>(0)
 
+  // Di mode edit, sectionCount dari DB harus dianggap "authoritative" sejak
+  // awal — jangan biarkan CutMarkCalculator menimpanya dengan hasil hitung
+  // ulang kapasitas maksimum hanya karena belum ada interaksi user.
+  // Berupa state (bukan ref) supaya perubahan flag selalu memicu render ulang.
+  const [isManualSectionCount, setIsManualSectionCount] =
+    useState<boolean>(isEditMode)
+
   const form = useAppForm({
     defaultValues: entry.formValues,
   })
 
   const formValues = useStore(form.store, (state) => state.values)
-  const { rollCount, fabricSpecId, spareEnds, sectionCount } = formValues
+  const {
+    rollCount,
+    fabricSpecId,
+    spareEnds,
+    sectionCount,
+    creelCount,
+    warpingMachine,
+  } = formValues
+
+  // Spare yang DIMINTA user (nilai awal 5 atau dari DB). Beda dengan
+  // spareEnds di form yang berisi spare EFEKTIF hasil pembulatan coneCount.
+  // Dibungkus objek supaya setiap commit (blur/Enter) selalu memicu efek,
+  // walau angkanya sama dengan sebelumnya.
+  const [spareRequest, setSpareRequest] = useState({ value: spareEnds })
 
   const lastUpdatedValuesRef = useRef(entry.formValues)
   const initialDbCutmarkRef = useRef(entry.formValues.cutmarkValue)
   const prevRollRef = useRef(rollCount)
   const prevSpecRef = useRef(fabricSpecId)
-  const autoCalcSectionCountRef = useRef<number | null>(null)
-  const isManualSectionCountRef = useRef<boolean>(false)
+  // Track coneLength yang terakhir diterima dari parent untuk deteksi perubahan cascade
+  const prevParentConeLengthRef = useRef<number>(
+    entry.formValues.coneLength ?? 0,
+  )
+  const isMoTs = warpingMachine === 'MO_TS'
+
+  // Reset flag manual hanya saat STRUKTUR berubah (jumlah kain, spek, roll,
+  // mesin) — bukan saat panjang section berubah karena item test diedit.
+  // Reset ditunda sampai rencana section tersedia (rencana baru ada setelah
+  // semua kain punya sectionLength). Edit manual oleh user membatalkan reset
+  // yang tertunda.
+  const prevStructureRef = useRef(planStructureKey)
+  const pendingPlanResetRef = useRef(false)
+  useEffect(() => {
+    if (prevStructureRef.current !== planStructureKey) {
+      prevStructureRef.current = planStructureKey
+      pendingPlanResetRef.current = true
+    }
+    if (
+      pendingPlanResetRef.current &&
+      sharedSectionCount !== undefined &&
+      !isEditMode
+    ) {
+      pendingPlanResetRef.current = false
+      setIsManualSectionCount(false)
+    }
+  }, [planStructureKey, sharedSectionCount, isEditMode])
+
+  const handleSectionCountChange = () => {
+    pendingPlanResetRef.current = false
+    setIsManualSectionCount(true)
+  }
 
   // Sinkronisasi dari Form Lokal ke Parent State
   useEffect(() => {
@@ -91,41 +168,146 @@ export const FabricConstructionEntryForm = ({
   // Sinkronisasi dari Parent State ke Form Lokal
   useEffect(() => {
     if (entry.formValues.coneLength !== form.getFieldValue('coneLength')) {
-      form.setFieldValue('coneLength', entry.formValues.coneLength)
+      const newConeLength = entry.formValues.coneLength ?? 0
+      const prevConeLength = prevParentConeLengthRef.current
+
+      form.setFieldValue('coneLength', newConeLength)
+
+      // Cone berubah dari kain sebelumnya: hitung ulang section hanya kalau
+      // kain ini masih otomatis. Nilai manual dipertahankan dan dibatasi ke
+      // kapasitas cone oleh CutMarkCalculator.
+      if (newConeLength !== prevConeLength && !isManualSectionCount) {
+        form.setFieldValue('sectionCount', 0)
+      }
+
+      prevParentConeLengthRef.current = newConeLength
     }
-    if (
-      entry.formValues.sectionLength !== form.getFieldValue('sectionLength')
-    ) {
-      form.setFieldValue('sectionLength', entry.formValues.sectionLength)
+    if (entry.formValues.creelCount !== form.getFieldValue('creelCount')) {
+      form.setFieldValue('creelCount', entry.formValues.creelCount)
     }
-  }, [entry.formValues.coneLength, entry.formValues.sectionLength, form])
+  }, [
+    entry.formValues.coneLength,
+    entry.formValues.creelCount,
+    form,
+    isManualSectionCount,
+  ])
 
   const specsByFabric = useMemo(() => {
     if (!selectedFabricId || !fabricSpecs) return []
     return fabricSpecs.filter((spec) => spec.fabricId === selectedFabricId)
   }, [selectedFabricId, fabricSpecs])
 
+  useEffect(() => {
+    if (
+      specsByFabric.length === 1 &&
+      form.getFieldValue('fabricSpecId') !== specsByFabric[0].id
+    ) {
+      form.setFieldValue('fabricSpecId', specsByFabric[0].id)
+    }
+  }, [specsByFabric, form])
+
+  const referenceSpec = useMemo(
+    () =>
+      referenceSpecId
+        ? fabricSpecs?.find((s) => s.id === referenceSpecId)
+        : undefined,
+    [referenceSpecId, fabricSpecs],
+  )
+
+  // Kain ke-2 dst: default spek mengikuti kain ke-1.
+  // Prioritas: warpYarn + weftYarn sama, lalu warpYarn sama, lalu biarkan kosong.
+  useEffect(() => {
+    if (isEditMode || index === 0 || !referenceSpec) return
+    // Satu spek saja sudah ditangani efek di atas
+    if (specsByFabric.length < 2) return
+
+    // Jangan timpa pilihan yang masih valid untuk kain ini
+    const current = form.getFieldValue('fabricSpecId')
+    if (current && specsByFabric.some((s) => s.id === current)) return
+
+    const refWarpId = referenceSpec.warpYarn.id
+    const refWeftId = referenceSpec.weftYarn.id
+
+    const match = refWarpId
+      ? (specsByFabric.find(
+          (s) => s.warpYarn.id === refWarpId && s.weftYarn.id === refWeftId,
+        ) ?? specsByFabric.find((s) => s.warpYarn.id === refWarpId))
+      : undefined
+
+    const next = match?.id ?? ''
+    if (current !== next) form.setFieldValue('fabricSpecId', next)
+  }, [isEditMode, index, referenceSpec, specsByFabric, form])
+
+  const allowedFabricIds = useMemo(() => {
+    // Mode edit tidak difilter, supaya kain yang sudah tersimpan tidak hilang
+    if (isEditMode || index === 0 || !referenceSpec || !fabricSpecs) {
+      return undefined
+    }
+
+    const refWarpId = referenceSpec.warpYarn.id
+    if (!refWarpId) return undefined
+
+    const ids = new Set<string>()
+    for (const spec of fabricSpecs) {
+      if (spec.warpYarn.id === refWarpId) ids.add(spec.fabricId)
+    }
+
+    // Kain yang sedang dipilih tetap tampil, supaya tidak hilang dari combobox
+    // kalau spek kain ke-1 diganti setelah kain ini dipilih
+    if (selectedFabricId) ids.add(selectedFabricId)
+
+    return ids
+  }, [isEditMode, index, referenceSpec, fabricSpecs, selectedFabricId])
+
   const selectedSpec = useMemo(() => {
     if (!fabricSpecId || !specsByFabric) return undefined
     return specsByFabric.find((s) => s.id === fabricSpecId)
   }, [fabricSpecId, specsByFabric])
 
+  const effectiveSpec = useMemo(() => {
+    if (!selectedSpec) return undefined
+
+    const snapshot = entry.formValues.specSnapshot
+    const useSnapshot =
+      isEditMode &&
+      !!snapshot &&
+      selectedSpec.id === entry.formValues.fabricSpecId
+
+    if (!useSnapshot) {
+      return selectedSpec
+    }
+
+    return {
+      ...selectedSpec,
+      cutmarkPerRoll: snapshot.cutmarkPerRoll,
+      totalEnds: snapshot.totalEnds,
+      reedWidth: snapshot.reedWidth,
+      reedNo: snapshot.reedNo,
+      fringe: snapshot.fringe,
+      pickPerInch: snapshot.pickPerInch,
+    }
+  }, [
+    selectedSpec,
+    entry.formValues.specSnapshot,
+    entry.formValues.fabricSpecId,
+    isEditMode,
+  ])
+
   const fringeVal = useMemo(() => {
-    return selectedSpec?.fringe && selectedSpec.fringe !== 0
-      ? selectedSpec.fringe
+    return effectiveSpec?.fringe && effectiveSpec.fringe !== 0
+      ? effectiveSpec.fringe
       : 0
-  }, [selectedSpec])
+  }, [effectiveSpec])
 
   const isFormDisabled = useMemo(() => {
     if (isEditMode) return false
     return !selectedFabricId || !fabricSpecId
   }, [isEditMode, selectedFabricId, fabricSpecId])
 
-  const combinations = useMemo<CutmarkCombination[]>(() => {
+  const combinations = useMemo<Array<CutmarkCombination>>(() => {
     if (!rollCount || !selectedSpec) return []
 
-    const cutmarks =
-      (selectedSpec?.cutmarkPerRoll as unknown as Array<CutmarkItem>) || []
+    const cutmarks = selectedSpec?.cutmarkPerRoll || []
     if (!cutmarks.length) return []
     return generateCutmarkCombinations(rollCount, cutmarks)
   }, [rollCount, selectedSpec])
@@ -158,12 +340,11 @@ export const FabricConstructionEntryForm = ({
   useEffect(() => {
     if (
       prevRollRef.current !== rollCount ||
-      prevSpecRef.current !== selectedSpec?.id
+      prevSpecRef.current !== fabricSpecId
     ) {
       setSelectedComboId(combinations[0]?.id ?? '')
       setKanbanKey((k) => k + 1) // Reset Kanban secara paksa
-      isManualSectionCountRef.current = false
-      autoCalcSectionCountRef.current = null
+      setIsManualSectionCount(false)
 
       if (isEditMode) {
         setIsManualCombo(true) // Putuskan sambungan dengan teks DB lama
@@ -172,15 +353,14 @@ export const FabricConstructionEntryForm = ({
       }
     }
     prevRollRef.current = rollCount
-    prevSpecRef.current = selectedSpec?.id ?? ''
-  }, [rollCount, selectedSpec?.id, combinations, isEditMode])
+    prevSpecRef.current = fabricSpecId
+  }, [rollCount, fabricSpecId, combinations, isEditMode])
 
   const initialRolls = useMemo(() => {
     // Mode Create ATAU User memilih opsi manual / mengubah jumlah roll
     if (!isEditMode || isManualCombo) {
       if (!rollCount || !selectedSpec) return []
-      const cutmarks =
-        (selectedSpec?.cutmarkPerRoll as unknown as Array<CutmarkItem>) || []
+      const cutmarks = selectedSpec?.cutmarkPerRoll || []
 
       if (!cutmarks.length) {
         return [
@@ -242,23 +422,23 @@ export const FabricConstructionEntryForm = ({
   ])
 
   useEffect(() => {
-    if (selectedSpec) {
+    if (effectiveSpec) {
       const targetBeamWidth =
         fringeVal !== 0
           ? Math.round(
-              (selectedSpec.reedWidth +
+              (effectiveSpec.reedWidth +
                 0.474 * 2 +
                 fringeWidth({
                   fringe: fringeVal,
-                  reedNo: selectedSpec.reedNo,
+                  reedNo: effectiveSpec.reedNo,
                 }) *
                   2) *
                 25.4,
             )
-          : Math.round(selectedSpec.reedWidth * 25.4)
+          : Math.round(effectiveSpec.reedWidth * 25.4)
 
       const isInitialSpecInEditMode =
-        isEditMode && selectedSpec.id === entry.formValues.fabricSpecId
+        isEditMode && effectiveSpec.id === entry.formValues.fabricSpecId
 
       if (!isInitialSpecInEditMode) {
         if (form.getFieldValue('beamWidth') !== targetBeamWidth) {
@@ -266,81 +446,86 @@ export const FabricConstructionEntryForm = ({
         }
       }
     }
-  }, [selectedSpec, form, isEditMode, entry.formValues.fabricSpecId, fringeVal])
-
-  useEffect(() => {
-    if (selectedSpec) {
-      const currentSectionCount = Number(sectionCount || 1)
-      const calculatedCones =
-        (selectedSpec.totalEnds + (spareEnds ?? 0) + fringeVal) /
-        currentSectionCount
-      const targetconeCount = Number(Math.round(calculatedCones * 100) / 100)
-
-      if (form.getFieldValue('coneCount') !== targetconeCount) {
-        form.setFieldValue('coneCount', Number(targetconeCount))
-      }
-
-      const totalEnds =
-        fringeVal !== 0
-          ? selectedSpec.totalEnds + spareEnds + fringeVal
-          : selectedSpec.totalEnds + spareEnds
-      if (form.getFieldValue('totalEnds') !== totalEnds) {
-        form.setFieldValue('totalEnds', totalEnds)
-      }
-    }
-  }, [selectedSpec, spareEnds, sectionCount, form, fringeVal])
-
-  // 1. AUTO-FILL SECTION COUNT UNTUK KAIN TURUNAN (CHILD)
-  useEffect(() => {
-    // Berlaku hanya jika ini adalah kain ke-2, ke-3 (index > 0) dan sedang di mode Create
-    if (index > 0 && !isEditMode) {
-      const currentCone = Number(formValues.coneLength) || 0
-      const currentSecLen = Number(formValues.sectionLength) || 0
-
-      if (currentCone > 0 && currentSecLen > 0) {
-        // Hitung maksimal tarikan (Sisa Benang / Panjang per Tarikan)
-        const maxPossibleSections = Math.floor(currentCone / currentSecLen)
-        const validCount = maxPossibleSections > 0 ? maxPossibleSections : 1
-
-        // Jika hasilnya berbeda dan operator belum mengubahnya secara manual...
-        if (
-          validCount !== autoCalcSectionCountRef.current &&
-          !isManualSectionCountRef.current
-        ) {
-          autoCalcSectionCountRef.current = validCount // Simpan di ingatan sistem
-
-          if (formValues.sectionCount !== validCount) {
-            form.setFieldValue('sectionCount', validCount) // Set nilai form otomatis!
-          }
-        }
-      }
-    }
   }, [
-    index,
-    isEditMode,
-    formValues.coneLength,
-    formValues.sectionLength,
-    formValues.sectionCount,
+    effectiveSpec,
     form,
+    isEditMode,
+    entry.formValues.fabricSpecId,
+    fringeVal,
   ])
 
-  // 2. DETEKTOR INTERUPSI (OVERRIDE) MANUAL OLEH OPERATOR
+  const skipInitialConeCalculationRef = useRef(isEditMode)
   useEffect(() => {
-    if (index > 0 && !isEditMode) {
-      if (
-        autoCalcSectionCountRef.current !== null &&
-        formValues.sectionCount !== autoCalcSectionCountRef.current
-      ) {
-        // Jika angka di form tiba-tiba berbeda dengan yang dihitung sistem,
-        // berarti operator sengaja menghapusnya dan mengetik angka lain. KUNCI!
-        isManualSectionCountRef.current = true
-      }
+    if (!selectedSpec) return
+
+    if (
+      skipInitialConeCalculationRef.current &&
+      isEditMode &&
+      selectedSpec.id === entry.formValues.fabricSpecId
+    ) {
+      skipInitialConeCalculationRef.current = false
+      return
     }
-  }, [formValues.sectionCount, index, isEditMode])
+
+    const specTotalEnds = effectiveSpec?.totalEnds ?? selectedSpec.totalEnds
+    const currentSectionCount = Math.max(Number(sectionCount || 1), 1)
+    const currentCreelCount = creelCount ?? 1
+
+    // Pakai spare yang DIMINTA user (bukan spareEnds efektif di form) supaya
+    // tidak terjadi ratchet: spare efektif tidak dipakai lagi sebagai input.
+    const rawCones = isMoTs
+      ? (specTotalEnds + spareRequest.value + fringeVal) /
+        currentSectionCount /
+        currentCreelCount
+      : (specTotalEnds + spareRequest.value + fringeVal) / currentSectionCount
+
+    // coneCount selalu integer — bulatkan ke atas
+    const targetConeCount = Math.ceil(rawCones)
+
+    // Back-calculate spareEnds agar coneCount tepat integer
+    const effectiveSpare = isMoTs
+      ? targetConeCount * currentSectionCount * currentCreelCount -
+        specTotalEnds -
+        fringeVal
+      : targetConeCount * currentSectionCount - specTotalEnds - fringeVal
+
+    if (form.getFieldValue('coneCount') !== targetConeCount) {
+      form.setFieldValue('coneCount', targetConeCount)
+    }
+    // Guard !== mencegah infinite loop — iterasi ke-2 sudah stable.
+    if (form.getFieldValue('spareEnds') !== effectiveSpare) {
+      form.setFieldValue('spareEnds', effectiveSpare)
+    }
+
+    const newTotalEnds = specTotalEnds + effectiveSpare + fringeVal
+    if (form.getFieldValue('totalEnds') !== newTotalEnds) {
+      form.setFieldValue('totalEnds', newTotalEnds)
+    }
+  }, [
+    selectedSpec,
+    effectiveSpec,
+    spareRequest,
+    sectionCount,
+    form,
+    fringeVal,
+    creelCount,
+    isMoTs,
+    isEditMode,
+    entry.formValues.fabricSpecId,
+  ])
+
+  const handleSpareCommit = (value: number) => {
+    setSpareRequest({ value: Math.max(0, value) })
+  }
 
   return (
     <div className="space-y-4">
-      <CutMarkCalculator form={form} initialRolls={initialRolls} />
+      <CutMarkCalculator
+        form={form}
+        initialRolls={initialRolls}
+        isManualSectionCount={isManualSectionCount}
+        sharedSectionCount={sharedSectionCount}
+      />
 
       {/* ID untuk konstruksi */}
       <form.Field name="constructionId">
@@ -348,7 +533,7 @@ export const FabricConstructionEntryForm = ({
       </form.Field>
 
       <FieldGroup>
-        <div className="flex items-start gap-4">
+        <div className="flex items-end gap-4">
           <form.Field
             name="fabricId"
             validators={{
@@ -363,11 +548,12 @@ export const FabricConstructionEntryForm = ({
                 field.state.meta.isTouched && field.state.meta.errors.length > 0
 
               return (
-                <Field data-invalid={isInvalid} className="flex-2">
+                <Field data-invalid={isInvalid} className="flex-3">
                   <FieldLabel htmlFor={field.name}>Kain</FieldLabel>
                   <FabricsCombobox
                     fieldName={field.name}
                     value={selectedFabricId}
+                    allowedFabricIds={allowedFabricIds}
                     onChange={(id) => {
                       setSelectedFabricId(id)
                       field.handleChange(id)
@@ -384,10 +570,68 @@ export const FabricConstructionEntryForm = ({
           </form.Field>
 
           <form.Field
+            name="coneLength"
+            validators={{
+              onBlur: ({ value }) => {
+                if (!value || value <= 0) {
+                  return 'Panjang per cones harus lebih dari 0'
+                }
+                return undefined
+              },
+            }}
+          >
+            {(field) => {
+              const isInvalid =
+                field.state.meta.isTouched &&
+                field.state.meta.errors &&
+                field.state.meta.errors.length > 0
+
+              return (
+                <Field data-invalid={isInvalid} className="flex-2">
+                  <FieldLabel htmlFor={field.name}>
+                    Panjang per cones
+                  </FieldLabel>
+                  <FieldContent>
+                    <InputGroup>
+                      <InputGroupInput
+                        id={field.name}
+                        type="number"
+                        min="1"
+                        max="1000000"
+                        value={field.state.value ?? 1}
+                        onBlur={field.handleBlur}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          field.handleChange(val === '' ? 0 : Number(val))
+                        }}
+                        placeholder="Masukkan total panjang per cones"
+                        className={cn(
+                          'font-jetbrains-mono',
+                          index > 0 && 'cursor-not-allowed text-primary',
+                        )}
+                        disabled={!selectedFabricId}
+                        readOnly={index > 0}
+                      />
+                      <InputGroupAddon align="inline-end">
+                        <span className="text-sm">m</span>
+                      </InputGroupAddon>
+                    </InputGroup>
+                    {isInvalid && (
+                      <FieldError>
+                        {field.state.meta.errors.join(', ')}
+                      </FieldError>
+                    )}
+                  </FieldContent>
+                </Field>
+              )
+            }}
+          </form.Field>
+
+          <form.Field
             name="rollCount"
             validators={{
               onBlur: ({ value }) => {
-                if (!value || value < 1) return 'Jumlah Roll minimal 1'
+                if (!value) return 'Jumlah Roll harus diisi'
                 return undefined
               },
             }}
@@ -398,7 +642,7 @@ export const FabricConstructionEntryForm = ({
 
               return (
                 <Field data-invalid={isInvalid} className="flex-1">
-                  <FieldLabel htmlFor="rollCount">Jumlah Roll</FieldLabel>
+                  <FieldLabel htmlFor="rollCount">Roll</FieldLabel>
                   <Input
                     id={field.name}
                     name={field.name}
@@ -430,6 +674,23 @@ export const FabricConstructionEntryForm = ({
               const specValue = specsByFabric.find(
                 (s) => s.id === field.state.value,
               )
+              const fabricWidth = normalizeFabricWidth(
+                specValue?.fabric.name ?? '',
+                specValue?.width ?? 1,
+              )
+              const fabricLength = normalizeFabricLength(
+                specValue?.fabric.name ?? '',
+                specValue?.length ?? 1,
+              )
+
+              // Spek terpilih selalu di urutan paling atas, sisanya tetap urutan asli
+              const sortedSpecs = field.state.value
+                ? [...specsByFabric].sort(
+                    (a, b) =>
+                      Number(b.id === field.state.value) -
+                      Number(a.id === field.state.value),
+                  )
+                : specsByFabric
 
               return (
                 <div className="space-y-3">
@@ -450,9 +711,9 @@ export const FabricConstructionEntryForm = ({
                           </span>
                           {specValue ? (
                             <span className="text-sm text-primary font-jetbrains-mono bg-primary/10 px-2 py-0.5 rounded mt-1">
-                              {specValue.width} mm x {specValue.length} m
-                              {specValue.warpYarn?.name
-                                ? ` | Lusi: ${specValue.warpYarn.name} | Pakan: ${specValue.weftYarn?.name}`
+                              {fabricWidth} x {fabricLength}
+                              {specValue.warpYarn.name
+                                ? ` | Lusi: ${specValue.warpYarn.name} | Pakan: ${specValue.weftYarn.name}`
                                 : ''}
                             </span>
                           ) : (
@@ -467,7 +728,7 @@ export const FabricConstructionEntryForm = ({
                         <div className="space-y-3">
                           {/* List Compact dengan Scrollbar */}
                           <div className="max-h-60 overflow-y-auto space-y-2 pr-1 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent">
-                            {specsByFabric.map((spec) => {
+                            {sortedSpecs.map((spec) => {
                               const isSelected = field.state.value === spec.id
 
                               return (
@@ -501,7 +762,7 @@ export const FabricConstructionEntryForm = ({
                                         <span className="font-medium text-foreground/70">
                                           Lusi:
                                         </span>{' '}
-                                        {spec.warpYarn?.name || '-'}
+                                        {spec.warpYarn.name || '-'}
                                       </span>
                                       <span className="w-1 h-1 rounded-full bg-border" />{' '}
                                       {/* Separator dot */}
@@ -509,7 +770,7 @@ export const FabricConstructionEntryForm = ({
                                         <span className="font-medium text-foreground/70">
                                           Pakan:
                                         </span>{' '}
-                                        {spec.weftYarn?.name || '-'}
+                                        {spec.weftYarn.name || '-'}
                                       </span>
                                       <span className="w-1 h-1 rounded-full bg-border" />{' '}
                                       {/* Separator dot */}
@@ -562,24 +823,84 @@ export const FabricConstructionEntryForm = ({
           </form.Field>
         ) : null}
 
-        <div className="grid lg:grid-cols-2 gap-4">
-          <WarpingEntryForm form={form} isFormDisabled={isFormDisabled} />
+        {showSideBySide ? (
+          <div className="grid lg:grid-cols-[2fr_3fr] gap-4">
+            <WarpingEntryForm
+              form={form}
+              isFormDisabled={isFormDisabled}
+              selectedSpec={selectedSpec as FabricSpecWithRelation}
+              isSingleEntry={isSingleEntry}
+              onSectionCountChange={handleSectionCountChange}
+              onSpareCommit={handleSpareCommit}
+            />
 
-          <BeamingEntryForm
-            form={form}
-            isFormDisabled={isFormDisabled}
-            initialRolls={initialRolls}
-            selectedSpec={selectedSpec as FabricSpecWithRelation}
-            combinations={combinations}
-            selectedComboId={selectedComboId}
-            kanbanKey={kanbanKey} // Mengirim kunci Kanban untuk reset
-            onComboSelect={(id) => {
-              setSelectedComboId(id)
-              setIsManualCombo(true)
-              setKanbanKey((k) => k + 1) // Triger reset pada papan
-            }}
-          />
-        </div>
+            <BeamingEntryForm
+              form={form}
+              isFormDisabled={isFormDisabled}
+              initialRolls={initialRolls}
+              selectedSpec={effectiveSpec}
+              combinations={combinations}
+              selectedComboId={selectedComboId}
+              kanbanKey={kanbanKey}
+              isSingleEntry={isSingleEntry}
+              onComboSelect={(id) => {
+                setSelectedComboId(id)
+                setIsManualCombo(true)
+                setKanbanKey((k) => k + 1) // Triger reset pada papan
+              }}
+            />
+          </div>
+        ) : (
+          <Tabs defaultValue="warping">
+            <TabsList>
+              <TabsTrigger value="warping" className="w-full justify-start">
+                Warping
+              </TabsTrigger>
+              <TabsTrigger value="beaming" className="w-full justify-start">
+                Beaming
+              </TabsTrigger>
+            </TabsList>
+
+            <div className="flex-1 min-w-0">
+              <TabsContent
+                value="warping"
+                className="mt-0 data-[state=inactive]:hidden"
+                forceMount
+              >
+                <WarpingEntryForm
+                  form={form}
+                  isFormDisabled={isFormDisabled}
+                  selectedSpec={selectedSpec as FabricSpecWithRelation}
+                  isSingleEntry={isSingleEntry}
+                  onSectionCountChange={handleSectionCountChange}
+                  onSpareCommit={handleSpareCommit}
+                />
+              </TabsContent>
+
+              <TabsContent
+                value="beaming"
+                className="mt-0 data-[state=inactive]:hidden"
+                forceMount
+              >
+                <BeamingEntryForm
+                  form={form}
+                  isFormDisabled={isFormDisabled}
+                  initialRolls={initialRolls}
+                  selectedSpec={effectiveSpec}
+                  combinations={combinations}
+                  selectedComboId={selectedComboId}
+                  kanbanKey={kanbanKey}
+                  isSingleEntry={isSingleEntry}
+                  onComboSelect={(id) => {
+                    setSelectedComboId(id)
+                    setIsManualCombo(true)
+                    setKanbanKey((k) => k + 1)
+                  }}
+                />
+              </TabsContent>
+            </div>
+          </Tabs>
+        )}
       </FieldGroup>
     </div>
   )

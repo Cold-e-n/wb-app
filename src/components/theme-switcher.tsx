@@ -1,10 +1,9 @@
 import * as React from 'react'
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { Button } from './ui/button'
-import type { Theme } from '@/providers/theme-provider';
+import type { Theme } from '@/providers/theme-provider'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/providers/theme-provider'
-
 
 export const ThemeSwitcher = () => {
   const { theme, setTheme } = useTheme()
