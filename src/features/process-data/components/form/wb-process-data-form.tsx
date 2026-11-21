@@ -1,28 +1,20 @@
-import { useState } from 'react'
-import { useStore } from '@tanstack/react-form'
-import { clearDraft } from '../../helpers/form-draft'
 import { useWbProcessDataForm } from '../../hooks/use-wb-process-data-form'
-import { cn, getNeYarn } from '@/lib/utils'
-
-import type { WbProcessData } from '@/types/WbProcessData'
-
-import { Button } from '@/components/ui/button'
-import { ConfirmDialog } from '@/components/confirm-dialog'
-import { WarpingEntryForm } from './entry/warping-entry-form'
-import { BeamingEntryForm } from './entry/beaming-entry-form'
-import { WbNoOrderSelector } from './wb-no-order-selector'
-import { AutoSaveController } from './auto-save-controller'
 import {
-  SheetFrame,
-  SheetSectionHeader,
   SheetCell,
-  SheetTextInput,
-  SheetNumberInput,
-  SheetEvennessInput,
   SheetDatePicker,
+  SheetFrame,
+  SheetNumberInput,
+  SheetSectionHeader,
+  SheetTextInput,
   SheetTextarea,
-} from './sheet-components'
-import { RotateCw } from 'lucide-react'
+} from '../sheet/sheet-components'
+import { WarpingEntryForm } from './section/warping-entry-form'
+import { BeamingEntryForm } from './section/beaming-entry-form'
+import { WbNoOrderSelector } from './wb-no-order-selector'
+import { FormFooter } from './form-footer'
+import { FormHeader } from './form-header'
+import type { WbProcessData } from '@/types/WbProcessData'
+import { cn } from '@/lib/utils'
 
 type ProcessDataFormProps = {
   mode?: 'create' | 'edit'
@@ -34,10 +26,6 @@ export const WbProcessDataForm = ({
   initialData,
 }: ProcessDataFormProps) => {
   const { form, executeUpdate } = useWbProcessDataForm({ mode, initialData })
-  const [resetOpen, setResetOpen] = useState(false)
-
-  const yarnType = useStore(form.store, (s) => s.values.yarnType)
-  const neYarn = getNeYarn(yarnType)
 
   const shiftGrid =
     'grid grid-cols-[130px_1fr_1fr_1fr] sm:grid-cols-[160px_1fr_1fr_1fr] lg:grid-cols-[235px_1fr_1fr_1fr]'
@@ -50,65 +38,15 @@ export const WbProcessDataForm = ({
         e.stopPropagation()
         void form.handleSubmit()
       }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
+          e.preventDefault()
+        }
+      }}
     >
       <SheetFrame className="[--sheet-label-w:8rem] xl:[--sheet-label-w:9rem] [--section-no-w:6rem]">
-        {/* ==================== 1. TOP HEADER ==================== */}
-        <header className="grid grid-cols-[1fr_2.5fr_1fr] border-b-2 border-foreground/80 dark:border-zinc-700 print:border-black">
-          {/* Top Left: Company */}
-          <div className="flex flex-col justify-center font-mono text-xs! border-r border-foreground/60 p-2 sm:p-3 dark:border-zinc-700 print:border-black">
-            <div className="flex justify-between items-center gap-1 px-2 py-0.5 font-bold border-b dark:border-zinc-600 print:border-black">
-              <span className="w-full min-w-0 text-center text-primary">
-                {neYarn?.toFixed(2)}
-              </span>
-              <span>NeC</span>
-            </div>
-
-            <div className="flex items-center gap-1 px-2 py-0.5 font-bold border-b dark:border-zinc-600 print:border-black">
-              <form.Field name="dtex">
-                {(field) => (
-                  <SheetNumberInput field={field} className="text-center" />
-                )}
-              </form.Field>
-              <span>dtex</span>
-            </div>
-          </div>
-
-          {/* Top Center: Title & Warping MC # */}
-          <div className="flex flex-col items-center justify-center p-2 text-center sm:p-3">
-            <h1 className="text-sm font-black tracking-wider uppercase sm:text-lg">
-              WARPING / BEAMING PROCESS DATA
-            </h1>
-            <div className="mt-1 flex items-center gap-2">
-              <span className="text-xs font-bold uppercase sm:text-sm">
-                WARPING MC. # :
-              </span>
-              <form.Field name="warpingMcNo">
-                {(field) => (
-                  <input
-                    id={field.name}
-                    name={field.name}
-                    value={(field.state.value as string) ?? ''}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    onBlur={field.handleBlur}
-                    className="w-24 font-mono text-primary uppercase border-b border-foreground/60 bg-transparent px-1 py-0.5 text-center text-xs font-bold focus:outline-none focus:border-primary sm:w-32 sm:text-sm dark:border-zinc-500"
-                  />
-                )}
-              </form.Field>
-            </div>
-          </div>
-
-          {/* Top Right: ST. Box & Form Ref */}
-          <div className="flex flex-col items-end justify-center font-mono border-l border-foreground/60 p-2 sm:p-3 dark:border-zinc-700 print:border-black">
-            <div className="flex items-center gap-1 border border-foreground/80 px-2 py-0.5  text-xs sm:text-sm dark:border-zinc-600 print:border-black">
-              <span>ST.</span>
-              <form.Field name="st">
-                {(field) => (
-                  <SheetTextInput field={field} className="w-10 text-center" />
-                )}
-              </form.Field>
-            </div>
-          </div>
-        </header>
+        {/* FORM HEADER */}
+        <FormHeader form={form} />
 
         {/* ==================== 2. DATA UMUM (HEADER TABLE) ==================== */}
         <section className="border-b-2 border-foreground/80 dark:border-zinc-700 print:border-black">
@@ -120,112 +58,94 @@ export const WbProcessDataForm = ({
                 <WbNoOrderSelector form={form} disabled={mode === 'edit'} />
               </SheetCell>
 
-              <SheetCell label="WEAVING MC. #">
-                <form.Field name="weavingMcNo">
-                  {(field) => <SheetTextInput field={field} />}
-                </form.Field>
-              </SheetCell>
+              <form.AppField name="weavingMcNo">
+                {(field) => <field.SheetCellText label="WEAVING MC.#" />}
+              </form.AppField>
 
-              <SheetCell label="FABRIC TYPE">
-                <form.Field name="fabricType">
-                  {(field) => <SheetTextInput field={field} />}
-                </form.Field>
-              </SheetCell>
+              <form.AppField name="fabricType">
+                {(field) => <field.SheetCellText label="FABRIC TYPE" />}
+              </form.AppField>
 
-              <SheetCell label="SPEC">
-                <form.Field name="spec">
-                  {(field) => <SheetTextInput field={field} />}
-                </form.Field>
-              </SheetCell>
+              <form.AppField name="spec">
+                {(field) => <field.SheetCellText label="SPEC" />}
+              </form.AppField>
 
-              <SheetCell label="YARN TOTAL / CREEL" unit="cones">
-                <form.Field name="coneCount">
-                  {(field) => <SheetNumberInput field={field} />}
-                </form.Field>
-              </SheetCell>
+              <form.AppField name="coneCount">
+                {(field) => (
+                  <field.SheetCellNumber
+                    label="YARN TOTAL / CREEL"
+                    unit="cones"
+                  />
+                )}
+              </form.AppField>
 
               <SheetCell label="LENGTH / BEAM">
                 <div className="flex justify-between items-center gap-1.5 w-full">
-                  <form.Field name="sectionLength">
+                  <form.AppField name="sectionLength">
                     {(field) => (
-                      <SheetNumberInput
-                        field={field}
-                        className="text-center font-medium"
-                      />
+                      <field.SheetNumber className="text-center font-medium" />
                     )}
-                  </form.Field>
+                  </form.AppField>
                   <span className="font-semibold text-muted-foreground print:text-black">
                     m
                   </span>
                   <span className="font-semibold text-muted-foreground print:text-black">
                     x
                   </span>
-                  <form.Field name="sectionCount">
+                  <form.AppField name="sectionCount">
                     {(field) => (
-                      <SheetNumberInput
-                        field={field}
-                        className="text-center font-medium"
-                      />
+                      <field.SheetNumber className="text-center font-medium" />
                     )}
-                  </form.Field>
+                  </form.AppField>
                   <span className="font-semibold text-muted-foreground print:text-black">
                     Section
                   </span>
                 </div>
               </SheetCell>
 
-              <SheetCell label="LENGTH TOTAL END" unit="m">
-                <form.Field name="totalLength">
-                  {(field) => <SheetNumberInput field={field} />}
-                </form.Field>
-              </SheetCell>
+              <form.AppField name="totalLength">
+                {(field) => (
+                  <field.SheetCellNumber label="LENGTH TOTAL END" unit="m" />
+                )}
+              </form.AppField>
             </div>
 
             {/* Kolom Kanan: 7 Baris */}
             <div className="divide-y divide-foreground/40 dark:divide-zinc-700 print:divide-black">
-              <SheetCell label="YARN TYPE">
-                <form.Field name="yarnType">
-                  {(field) => <SheetTextInput field={field} />}
-                </form.Field>
-              </SheetCell>
+              <form.AppField name="yarnType">
+                {(field) => <field.SheetCellText label="YARN TYPE" />}
+              </form.AppField>
 
-              <SheetCell label="PROD. CODE OF YARN">
-                <form.Field name="yarnProdCode">
-                  {(field) => (
-                    <SheetTextInput field={field} className="uppercase" />
-                  )}
-                </form.Field>
-              </SheetCell>
+              <form.AppField name="yarnProdCode">
+                {(field) => (
+                  <field.SheetCellText
+                    label="PROD. CODE OF YARN"
+                    className="uppercase"
+                  />
+                )}
+              </form.AppField>
 
-              <SheetCell label="ORDER DATE">
-                <form.Field name="orderDate">
-                  {(field) => <SheetDatePicker field={field} />}
-                </form.Field>
-              </SheetCell>
+              <form.AppField name="orderDate">
+                {(field) => <field.SheetCellDatePicker label="ORDER DATE" />}
+              </form.AppField>
 
-              <SheetCell label="PROCESS DATE">
-                <form.Field name="processDate">
-                  {(field) => <SheetDatePicker field={field} />}
-                </form.Field>
-              </SheetCell>
+              <form.AppField name="processDate">
+                {(field) => <field.SheetCellDatePicker label="PROCESS DATE" />}
+              </form.AppField>
 
-              <SheetCell label="INCOMING YARN DATE">
-                <form.Field name="incomingYarnDate">
-                  {(field) => <SheetDatePicker field={field} />}
-                </form.Field>
-              </SheetCell>
+              <form.AppField name="incomingYarnDate">
+                {(field) => (
+                  <field.SheetCellDatePicker label="INCOMING YARN DATE" />
+                )}
+              </form.AppField>
 
-              <SheetCell label="TWISTING DATE">
-                <form.Field name="twistingDate">
-                  {(field) => <SheetDatePicker field={field} />}
-                </form.Field>
-              </SheetCell>
+              <form.AppField name="twistingDate">
+                {(field) => <field.SheetCellDatePicker label="TWISTING DATE" />}
+              </form.AppField>
 
-              <SheetCell label="COMB. NO.">
-                <form.Field name="combNo">
-                  {(field) => <SheetTextInput field={field} />}
-                </form.Field>
-              </SheetCell>
+              <form.AppField name="combNo">
+                {(field) => <field.SheetCellText label="COMB. NO." />}
+              </form.AppField>
             </div>
           </div>
 
@@ -272,14 +192,11 @@ export const WbProcessDataForm = ({
                 <span className="text-[11px] font-bold text-muted-foreground mr-1">
                   {i + 1}.
                 </span>
-                <form.Field key={i} name={`operators[${i}]` as const}>
+                <form.AppField key={i} name={`operators[${i}]` as const}>
                   {(field) => (
-                    <SheetTextInput
-                      field={field}
-                      className="text-center uppercase"
-                    />
+                    <field.SheetText className="text-center uppercase" />
                   )}
-                </form.Field>
+                </form.AppField>
               </div>
             ))}
           </div>
@@ -303,9 +220,9 @@ export const WbProcessDataForm = ({
                     'border-r border-foreground/60 dark:border-zinc-700 print:border-black',
                 )}
               >
-                <form.Field key={i} name={`yarnUsageNotes[${i}]` as const}>
-                  {(field) => <SheetTextInput field={field} />}
-                </form.Field>
+                <form.AppField key={i} name={`yarnUsageNotes[${i}]` as const}>
+                  {(field) => <field.SheetText />}
+                </form.AppField>
               </div>
             ))}
           </div>
@@ -317,92 +234,83 @@ export const WbProcessDataForm = ({
           <div className="divide-y divide-foreground/40 dark:divide-zinc-700 print:divide-black">
             {/* Row 1: TOTAL YARN / COMB & AWAL (mm) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-foreground/40 dark:divide-zinc-700 print:divide-black">
-              <SheetCell label="TOTAL YARN / COMB" unit="Helai">
-                <form.Field name="totalYarnPerComb">
-                  {(field) => <SheetTextInput field={field} />}
-                </form.Field>
-              </SheetCell>
-              <SheetCell label="AWAL (mm)">
-                <form.Field name="startEvenness">
-                  {(field) => <SheetEvennessInput field={field} />}
-                </form.Field>
-              </SheetCell>
+              <form.AppField name="totalYarnPerComb">
+                {(field) => (
+                  <field.SheetCellText label="TOTAL YARN / COMB" unit="Helai" />
+                )}
+              </form.AppField>
+
+              <form.AppField name="startEvenness">
+                {(field) => <field.SheetCellEvenness label="AWAL (mm)" />}
+              </form.AppField>
             </div>
 
             {/* Row 2: START DENSITY & D1 (m) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-foreground/40 dark:divide-zinc-700 print:divide-black">
-              <SheetCell label="START DENSITY" unit="g/dm³">
-                <form.Field name="startDensity">
-                  {(field) => <SheetNumberInput field={field} />}
-                </form.Field>
-              </SheetCell>
-              <SheetCell label="D1 (m)" unit="m">
-                <form.Field name="d1Length">
-                  {(field) => <SheetNumberInput field={field} />}
-                </form.Field>
-              </SheetCell>
+              <form.AppField name="startDensity">
+                {(field) => (
+                  <field.SheetCellNumber label="START DENSITY" unit="g/dm³" />
+                )}
+              </form.AppField>
+
+              <form.AppField name="d1Length">
+                {(field) => <field.SheetCellNumber label="D1 (m)" unit="m" />}
+              </form.AppField>
             </div>
 
             {/* Row 3: MEASURED DENSITY & D2 (m) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-foreground/40 dark:divide-zinc-700 print:divide-black">
-              <SheetCell label="MEASURED DENSITY" unit="g/dm³">
-                <form.Field name="measuredDensity">
-                  {(field) => <SheetNumberInput field={field} />}
-                </form.Field>
-              </SheetCell>
-              <SheetCell label="D2 (m)" unit="m">
-                <form.Field name="d2Length">
-                  {(field) => <SheetNumberInput field={field} />}
-                </form.Field>
-              </SheetCell>
+              <form.AppField name="measuredDensity">
+                {(field) => (
+                  <field.SheetCellNumber
+                    label="MEASURED DENSITY"
+                    unit="g/dm³"
+                  />
+                )}
+              </form.AppField>
+
+              <form.AppField name="d2Length">
+                {(field) => <field.SheetCellNumber label="D2 (m)" unit="m" />}
+              </form.AppField>
             </div>
 
             {/* Row 4: DEVIATION DENSITY % & HARDNESS (Kgf) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-foreground/40 dark:divide-zinc-700 print:divide-black">
-              <SheetCell label="DEVIATION DENSITY %" unit="%">
-                <form.Field name="densityDeviation">
-                  {(field) => <SheetNumberInput field={field} step="0.1" />}
-                </form.Field>
-              </SheetCell>
-              <SheetCell label="HARDNESS (Kgf)">
-                <form.Field name="hardness">
-                  {(field) => <SheetTextInput field={field} />}
-                </form.Field>
-              </SheetCell>
+              <form.AppField name="densityDeviation">
+                {(field) => (
+                  <field.SheetCellNumber label="DEVIATION DENSITY %" unit="%" />
+                )}
+              </form.AppField>
+
+              <form.AppField name="hardness">
+                {(field) => <field.SheetCellText label="HARDNESS (Kgf)" />}
+              </form.AppField>
             </div>
 
             {/* Row 5: COMPACTION FACTOR & AKHIR (mm) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-foreground/40 dark:divide-zinc-700 print:divide-black">
-              <SheetCell label="COMPACTION FACTOR">
-                <form.Field name="compactionFactor">
-                  {(field) => <SheetNumberInput field={field} />}
-                </form.Field>
-              </SheetCell>
-              <SheetCell label="AKHIR (mm)">
-                <form.Field name="endEvenness">
-                  {(field) => <SheetEvennessInput field={field} />}
-                </form.Field>
-              </SheetCell>
+              <form.AppField name="compactionFactor">
+                {(field) => <field.SheetCellNumber label="COMPACTION FACTOR" />}
+              </form.AppField>
+
+              <form.AppField name="endEvenness">
+                {(field) => <field.SheetCellEvenness label="AKHIR (mm)" />}
+              </form.AppField>
             </div>
 
             {/* Row 6: CREEL TENSION */}
             <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-foreground/40 dark:divide-zinc-700 print:divide-black">
-              <SheetCell label="CREEL TENSION" unit="cN">
-                <form.Field name="creelTension">
-                  {(field) => <SheetNumberInput field={field} />}
-                </form.Field>
-              </SheetCell>
-              <div className="p-1 text-xs text-muted-foreground flex items-center px-2">
-                {/* Space for additional stamping or date */}
-              </div>
+              <form.AppField name="creelTension">
+                {(field) => (
+                  <field.SheetCellNumber label="CREEL TENSION" unit="cN" />
+                )}
+              </form.AppField>
             </div>
 
             {/* Row 7: CUT MARK */}
-            <SheetCell label="CUT MARK">
-              <form.Field name="cutMark">
-                {(field) => <SheetTextInput field={field} />}
-              </form.Field>
-            </SheetCell>
+            <form.AppField name="cutMark">
+              {(field) => <field.SheetCellText label="CUT MARK" />}
+            </form.AppField>
 
             {/* Row 8: AXIAL FEED (1 & 2) */}
             <div className="grid grid-cols-[20%_1fr] divide-x divide-foreground/40 dark:divide-zinc-700 print:divide-black">
@@ -415,11 +323,9 @@ export const WbProcessDataForm = ({
               <div className="grid grid-rows-2 divide-y divide-foreground/40 dark:divide-zinc-700 print:divide-black text-xs">
                 <div className="flex items-center space-x-3 px-2 py-1">
                   <span>1.</span>
-                  <form.Field name="axialFeed[0]">
-                    {(field) => (
-                      <SheetNumberInput field={field} className="md:w-[25%]" />
-                    )}
-                  </form.Field>
+                  <form.AppField name="axialFeed[0]">
+                    {(field) => <field.SheetNumber className="md:w-[25%]" />}
+                  </form.AppField>
                   <span className="shrink-0 text-xs font-medium text-muted-foreground">
                     mm/R
                   </span>
@@ -427,11 +333,9 @@ export const WbProcessDataForm = ({
 
                 <div className="flex items-center space-x-3 px-2 py-1">
                   <span>2.</span>
-                  <form.Field name="axialFeed[1]">
-                    {(field) => (
-                      <SheetNumberInput field={field} className="md:w-[25%]" />
-                    )}
-                  </form.Field>
+                  <form.AppField name="axialFeed[1]">
+                    {(field) => <field.SheetNumber className="md:w-[25%]" />}
+                  </form.AppField>
                   <span className="shrink-0 text-xs font-medium text-muted-foreground">
                     mm/R
                   </span>
@@ -440,20 +344,18 @@ export const WbProcessDataForm = ({
             </div>
 
             {/* Row 9: END DENSITY */}
-            <SheetCell
-              label="END DENSITY (Ends/cm)"
-              unit="/cm"
-              className="py-3"
-            >
-              <form.Field name="endDensity">
-                {(field) => (
-                  <SheetNumberInput field={field} className="md:w-[28%]" />
-                )}
-              </form.Field>
-            </SheetCell>
+            <form.AppField name="endDensity">
+              {(field) => (
+                <field.SheetCellNumber
+                  label="END DENSITY"
+                  unit="/cm"
+                  className="md:w-[28%]"
+                />
+              )}
+            </form.AppField>
 
             {/* Row 10: SECTION WIDTH */}
-            <div className="grid grid-cols-[20%_1fr] divide-x divide-foreground/40 border-t border-foreground/60 dark:divide-zinc-700 dark:border-zinc-700 print:divide-black print:border-black">
+            <div className="grid grid-cols-[20%_1fr] divide-x divide-foreground/40 border-t border-foreground/60 dark:divide-zinc-700 dark:border-zinc-700">
               {/* Label kiri */}
               <div className="flex items-center px-2 text-xs font-bold">
                 SECTION WIDTH
@@ -463,56 +365,59 @@ export const WbProcessDataForm = ({
               <div className="grid grid-rows-3 divide-y divide-foreground/40 text-xs dark:divide-zinc-700 print:divide-black">
                 {/* PANEL */}
                 <div className="grid grid-cols-2 divide-x divide-foreground/40 dark:divide-zinc-700 print:divide-black">
-                  <SheetCell label="PANEL" unit="mm">
-                    <form.Field name="sectionWidth.panel">
-                      {(field) => <SheetNumberInput field={field} />}
-                    </form.Field>
-                  </SheetCell>
-                  <SheetCell label="P" unit="mm" labelClassName="md:w-[25%]">
-                    <form.Field name="sectionWidth.beamWidthPanel">
-                      {(field) => <SheetNumberInput field={field} readOnly />}
-                    </form.Field>
-                  </SheetCell>
+                  <form.AppField name="sectionWidth.panel">
+                    {(field) => (
+                      <field.SheetCellNumber label="Panel" unit="mm" />
+                    )}
+                  </form.AppField>
+
+                  <form.AppField name="sectionWidth.beamWidthPanel">
+                    {(field) => (
+                      <field.SheetCellNumber label="P" unit="mm" readOnly />
+                    )}
+                  </form.AppField>
                 </div>
 
                 {/* DRUM */}
                 <div className="grid grid-cols-2 divide-x divide-foreground/40 dark:divide-zinc-700 print:divide-black">
-                  <SheetCell label="DRUM" unit="mm">
-                    <form.Field name="sectionWidth.drum">
-                      {(field) => <SheetNumberInput field={field} />}
-                    </form.Field>
-                  </SheetCell>
-                  <SheetCell label="D" unit="mm" labelClassName="md:w-[25%]">
-                    <form.Field name="sectionWidth.beamWidthDrum">
-                      {(field) => <SheetNumberInput field={field} />}
-                    </form.Field>
-                  </SheetCell>
+                  <form.AppField name="sectionWidth.drum">
+                    {(field) => (
+                      <field.SheetCellNumber label="Drum" unit="mm" />
+                    )}
+                  </form.AppField>
+
+                  <form.AppField name="sectionWidth.beamWidthDrum">
+                    {(field) => (
+                      <field.SheetCellNumber label="B" unit="mm" readOnly />
+                    )}
+                  </form.AppField>
                 </div>
 
                 {/* GAP */}
                 <div className="grid grid-cols-2 divide-x divide-foreground/40 dark:divide-zinc-700 print:divide-black">
-                  <SheetCell label="GAP" unit="mm">
-                    <form.Field name="sectionWidth.gap">
-                      {(field) => <SheetNumberInput field={field} step="0.1" />}
-                    </form.Field>
-                  </SheetCell>
-                  <SheetCell label="B" unit="mm" labelClassName="md:w-[25%]">
-                    <form.Field name="sectionWidth.beamWidth">
-                      {(field) => <SheetNumberInput field={field} />}
-                    </form.Field>
-                  </SheetCell>
+                  <form.AppField name="sectionWidth.gap">
+                    {(field) => (
+                      <field.SheetCellNumber label="GAP" unit="mm" step="0.1" />
+                    )}
+                  </form.AppField>
+
+                  <form.AppField name="sectionWidth.beamWidth">
+                    {(field) => <field.SheetCellNumber label="B" unit="mm" />}
+                  </form.AppField>
                 </div>
               </div>
             </div>
 
             {/* Row 11: TOTAL LUSI */}
-            <SheetCell label="TOTAL LUSI" unit="Helai">
-              <form.Field name="totalEnds">
-                {(field) => (
-                  <SheetNumberInput field={field} className="md:w-[25%]" />
-                )}
-              </form.Field>
-            </SheetCell>
+            <form.AppField name="totalEnds">
+              {(field) => (
+                <field.SheetCellNumber
+                  label="TOTAL LUSI"
+                  unit="Helai"
+                  className="md:w-[25%]"
+                />
+              )}
+            </form.AppField>
           </div>
 
           {/* Sisi Kanan: Tabel Section */}
@@ -571,7 +476,7 @@ export const WbProcessDataForm = ({
                   <input
                     id={field.name}
                     name={field.name}
-                    value={(field.state.value as string) ?? ''}
+                    value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
                     className="h-6 w-[50%] border-b border-foreground/50 bg-transparent px-1 text-xs focus:outline-none focus:border-primary text-primary uppercase font-mono"
@@ -587,7 +492,7 @@ export const WbProcessDataForm = ({
                   <input
                     id={field.name}
                     name={field.name}
-                    value={(field.state.value as string) ?? ''}
+                    value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
                     className="h-6 w-[30%] border-b border-foreground/50 bg-transparent px-1 text-xs uppercase text-primary font-mono focus:outline-none focus:border-primary"
@@ -701,57 +606,8 @@ export const WbProcessDataForm = ({
         </section>
       </SheetFrame>
 
-      {/* ==================== FOOTER ACTIONS (Sticky Bottom) ==================== */}
-      <div className="sticky bottom-0 z-40 -mx-4 flex flex-wrap items-center justify-between gap-4 border-t bg-background/80 p-4 px-4 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] backdrop-blur-md sm:mx-0 sm:px-4 no-print">
-        {mode === 'create' ? (
-          <Button
-            type="button"
-            variant="outline"
-            className="text-destructive hover:text-destructive!"
-            onClick={() => setResetOpen(true)}
-          >
-            <RotateCw className="mr-2 h-4 w-4" /> Reset
-          </Button>
-        ) : (
-          <div />
-        )}
-
-        <AutoSaveController
-          form={form}
-          mode={mode}
-          onAutoSave={executeUpdate}
-        />
-
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="font-semibold shadow-sm"
-            >
-              {isSubmitting
-                ? 'Menyimpan...'
-                : mode === 'edit'
-                  ? 'Simpan Perubahan'
-                  : 'Buat Process Data'}
-            </Button>
-          )}
-        </form.Subscribe>
-      </div>
-
-      <ConfirmDialog
-        open={resetOpen}
-        onOpenChange={setResetOpen}
-        title="Reset Form"
-        desc="Semua data yang sudah diisi akan dihapus."
-        cancelBtnText="Batal"
-        confirmText="Reset"
-        handleConfirm={() => {
-          form.reset()
-          clearDraft()
-          setResetOpen(false)
-        }}
-      />
+      {/* Form Footer */}
+      <FormFooter form={form} mode={mode} onAutoSave={executeUpdate} />
     </form>
   )
 }

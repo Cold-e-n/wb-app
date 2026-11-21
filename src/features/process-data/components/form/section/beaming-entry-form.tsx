@@ -1,11 +1,11 @@
 import { useStore } from '@tanstack/react-form'
-import { withForm } from '@/hooks/use-app-form'
+import { withProcessDataAppForm } from '../../../hooks/use-process-data-app-form'
 import { cn } from '@/lib/utils'
 import { calculateFinishTime } from '@/features/process-data/helpers/wb-process-data'
 import type { WarpingProcessFormValues } from '@/types/WbProcessData'
 
 import { Table } from '@/components/ui/table'
-import { SheetNumberInput, SheetTextInput } from '../sheet-components'
+import { SheetNumberInput, SheetTextInput } from '../../sheet/sheet-components'
 
 type BeamingRow = WarpingProcessFormValues['beaming']['rows'][number]
 
@@ -49,7 +49,7 @@ const getOrderCount = (wbNo?: string | null) =>
     MAX_ORDERS,
   )
 
-export const BeamingEntryForm = withForm({
+export const BeamingEntryForm = withProcessDataAppForm({
   defaultValues: {} as WarpingProcessFormValues,
 
   render: function Render({ form }) {

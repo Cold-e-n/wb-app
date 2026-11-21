@@ -2,7 +2,7 @@
 import * as React from 'react'
 import { useStore } from '@tanstack/react-form'
 import { toast } from 'sonner'
-import { withForm } from '@/hooks/use-app-form'
+import { withProcessDataAppForm } from '../../hooks/use-process-data-app-form'
 import { warpingProcessSchema } from '@/types/WbProcessData'
 import type { WarpingProcessFormValues } from '@/types/WbProcessData'
 import { clearDraft, loadDraft, saveDraft } from '../../helpers/form-draft'
@@ -11,7 +11,7 @@ const EDIT_IDLE_MS = 5 * 60 * 1000
 const DRAFT_DEBOUNCE_MS = 800
 const DRAFT_TOAST_ID = 'wb-process-data-draft'
 
-export const AutoSaveController = withForm({
+export const AutoSaveController = withProcessDataAppForm({
   defaultValues: {} as WarpingProcessFormValues,
   props: {
     mode: 'create' as 'create' | 'edit',

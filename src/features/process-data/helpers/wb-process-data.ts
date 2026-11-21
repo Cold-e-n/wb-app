@@ -42,7 +42,7 @@ export function createEmptyBeamingRow(): BeamingRowValues {
 
 export function createEmptyWarpingProcess(): WarpingProcessFormValues {
   return {
-    warpingMcNo: '',
+    warpingMc: 'benn',
     st: '',
     dtex: null,
     wbNo: '',

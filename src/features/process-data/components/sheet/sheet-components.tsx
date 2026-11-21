@@ -1,17 +1,18 @@
 import * as React from 'react'
-import type { AnyFieldApi } from '@tanstack/react-form'
 import { format, isValid } from 'date-fns'
+import { useEffect, useRef } from 'react'
+import type { AnyFieldApi } from '@tanstack/react-form'
 import { cn } from '@/lib/utils'
 import { firstError } from '@/features/weft-consumption/helpers/forms'
 import { DatePicker } from '@/components/ui/date-picker'
 
-export function SheetFrame({
+export const SheetFrame = ({
   children,
   className,
 }: {
   children: React.ReactNode
   className?: string
-}) {
+}) => {
   return (
     <div
       className={cn(
@@ -25,7 +26,7 @@ export function SheetFrame({
   )
 }
 
-export function SheetSectionHeader({
+export const SheetSectionHeader = ({
   title,
   rightContent,
   className,
@@ -33,7 +34,7 @@ export function SheetSectionHeader({
   title: string
   rightContent?: React.ReactNode
   className?: string
-}) {
+}) => {
   return (
     <div
       className={cn(
@@ -48,7 +49,7 @@ export function SheetSectionHeader({
   )
 }
 
-export function SheetCell({
+export const SheetCell = ({
   label,
   unit,
   children,
@@ -60,7 +61,7 @@ export function SheetCell({
   children: React.ReactNode
   className?: string
   labelClassName?: string
-}) {
+}) => {
   return (
     <div
       className={cn(
@@ -89,7 +90,7 @@ export function SheetCell({
   )
 }
 
-export function SheetTextInput({
+export const SheetTextInput = ({
   field,
   className,
   type = 'text',
@@ -97,7 +98,10 @@ export function SheetTextInput({
 }: {
   field: AnyFieldApi
   className?: string
-} & Omit<React.ComponentProps<'input'>, 'value' | 'onBlur' | 'name' | 'id'>) {
+} & Omit<
+  React.ComponentProps<'input'>,
+  'value' | 'onBlur' | 'name' | 'id'
+>) => {
   const error = field.state.meta.isTouched ? firstError(field) : undefined
 
   return (
@@ -122,7 +126,7 @@ export function SheetTextInput({
   )
 }
 
-export function SheetNumberInput({
+export const SheetNumberInput = ({
   field,
   className,
   ...props
@@ -132,7 +136,7 @@ export function SheetNumberInput({
 } & Omit<
   React.ComponentProps<'input'>,
   'value' | 'onBlur' | 'name' | 'id' | 'type'
->) {
+>) => {
   const error = field.state.meta.isTouched ? firstError(field) : undefined
 
   return (
@@ -163,13 +167,13 @@ export function SheetNumberInput({
   )
 }
 
-export function SheetEvennessInput({
+export const SheetEvennessInput = ({
   field,
   className,
 }: {
   field: AnyFieldApi
   className?: string
-}) {
+}) => {
   const error = field.state.meta.isTouched ? firstError(field) : undefined
   const value = (field.state.value as string) ?? ''
   const isRata = value.trim().toUpperCase() === 'RATA'
@@ -210,7 +214,7 @@ export function SheetEvennessInput({
   )
 }
 
-export function SheetDatePicker({
+export const SheetDatePicker = ({
   field,
   className,
   inputClassName,
@@ -220,7 +224,7 @@ export function SheetDatePicker({
   className?: string
   inputClassName?: string
   id?: string
-}) {
+}) => {
   const valueStr = (field.state.value as string) ?? ''
 
   let dateValue: Date | undefined = undefined
@@ -257,9 +261,7 @@ export function SheetDatePicker({
   )
 }
 
-import { useEffect, useRef } from 'react'
-
-export function SheetTextarea({
+export const SheetTextarea = ({
   field,
   className,
   rows = 3,
@@ -270,7 +272,7 @@ export function SheetTextarea({
 } & Omit<
   React.ComponentProps<'textarea'>,
   'value' | 'onChange' | 'onBlur' | 'name' | 'id'
->) {
+>) => {
   const error = field.state.meta.isTouched ? firstError(field) : undefined
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const value = (field.state.value as string) ?? ''
@@ -305,3 +307,59 @@ export function SheetTextarea({
     />
   )
 }
+
+type RadioButtonOption = { value: string; label: string }
+
+type SheetRadioButtonGroupProps = {
+  name: string
+  value: string
+  options: ReadonlyArray<RadioButtonOption>
+  onChange: (value: string) => void
+  onBlur?: () => void
+  disabled?: boolean
+  className?: string
+}
+
+export const SheetRadioButtonGroup = ({
+  name,
+  value,
+  options,
+  onChange,
+  onBlur,
+  disabled,
+  className,
+}: SheetRadioButtonGroupProps) => (
+  <div
+    role="radiogroup"
+    className={cn(
+      'inline-flex overflow-hidden rounded-md border border-foreground/60 dark:border-zinc-500 print:border-black',
+      className,
+    )}
+  >
+    {options.map((opt) => (
+      <label
+        key={opt.value}
+        className={cn(
+          'relative cursor-pointer select-none px-3 py-0.5 text-center font-mono text-xs font-bold transition-colors sm:text-sm',
+          'border-l border-foreground/60 first:border-l-0 dark:border-zinc-500 print:border-black',
+          'hover:bg-muted/60',
+          'has-checked:bg-primary has-checked:text-primary-foreground',
+          'has-focus-visible::ring-2 has-focus-visible::ring-primary has-focus-visible::ring-inset',
+          'has-disabled::cursor-not-allowed has-disabled::opacity-50',
+        )}
+      >
+        <input
+          type="radio"
+          className="sr-only"
+          name={name}
+          value={opt.value}
+          checked={value === opt.value}
+          disabled={disabled}
+          onChange={() => onChange(opt.value)}
+          onBlur={onBlur}
+        />
+        {opt.label}
+      </label>
+    ))}
+  </div>
+)

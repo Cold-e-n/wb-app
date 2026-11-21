@@ -38,7 +38,7 @@ export const beamingRowSchema = z.object({
 
 export const warpingProcessSchema = z.object({
   // Header
-  warpingMcNo: z.string(),
+  warpingMc: z.string(),
   st: z.string(),
   dtex: numberOrNull,
   wbNo: z.string().trim().min(1, 'WB-NO wajib diisi'),
