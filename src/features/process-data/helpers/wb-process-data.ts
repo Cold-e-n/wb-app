@@ -1,17 +1,18 @@
 import { format, isValid } from 'date-fns'
+import type { InstructionOrderWithRelation } from '@/types/InstructionOrder'
+import type {
+  BeamingRowValues,
+  WarpingProcessFormValues,
+  WarpingSectionValues,
+} from '@/types/WbProcessData'
 import { formatFabricSpec, getWeavingMachineLabel } from '@/lib/utils'
 
-import type { InstructionOrderWithRelation } from '@/types/InstructionOrder'
-import {
-  MAX_SECTIONS,
-  type BeamingRowValues,
-  type WarpingProcessFormValues,
-  type WarpingSectionValues,
-} from '@/types/WbProcessData'
+import { MAX_SECTIONS } from '@/types/WbProcessData'
 
 export const DEFAULT_BEAMING_ROW_COUNT = 3
 export const SECTION_GAP_MINUTES = 3
 export const BEAMING_GAP_MINUTES = 20
+export const MAX_ORDER_COUNT = 2
 
 export function createEmptySection(): WarpingSectionValues {
   return {
@@ -19,6 +20,8 @@ export function createEmptySection(): WarpingSectionValues {
     speedMpm: null,
     startTime: '',
     finishTime: '',
+    machineStops: {},
+    changeoverStops: {},
   }
 }
 
@@ -36,7 +39,7 @@ export function createEmptyBeamingRow(): BeamingRowValues {
     startTime: '',
     finishTime: '',
     shotEffect: null,
-    beamWidth: null,
+    machineStops: {},
   }
 }
 
@@ -100,7 +103,6 @@ export function createEmptyWarpingProcess(): WarpingProcessFormValues {
       beamNotes: '',
     },
     remark: {
-      warpYarn: '',
       weftYarn: '',
       beamNo: '',
     },
@@ -117,9 +119,9 @@ export function calculateDensityDeviation(
 
 /** Sesuaikan jumlah baris section dengan sectionCount, data baris yang sudah ada dipertahankan. */
 export function resizeSections(
-  current: WarpingSectionValues[],
+  current: Array<WarpingSectionValues>,
   count: number | null,
-): WarpingSectionValues[] {
+): Array<WarpingSectionValues> {
   const target = Math.max(0, Math.min(count ?? 0, MAX_SECTIONS))
   return Array.from(
     { length: target },
@@ -170,7 +172,7 @@ const joinUnique = (values: Array<string | null | undefined>) =>
 const sum = (values: Array<number>) => values.reduce((a, b) => a + b, 0)
 
 const getCutmark = (order: InstructionOrderWithRelation): string => {
-  const fromConstruction = order.fabricConstruction?.cutmarkValue
+  const fromConstruction = order.fabricConstruction.cutmarkValue
   if (fromConstruction) return String(fromConstruction)
   const content = order.instructionContent
   return typeof content === 'object' && content && 'cutmarkValue' in content
@@ -280,7 +282,6 @@ export const getProcessDataPrefill = (
     totalEnds: totalEnds || undefined,
     sectionWidth: { beamWidthPanel: beamWidth },
     remark: {
-      warpYarn,
       weftYarn,
     },
   }
@@ -344,3 +345,19 @@ export const addMinutesToTime = (time: string, minutes: number): string => {
   const total = (((hours * 60 + mins + minutes) % 1440) + 1440) % 1440
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
+
+/**
+ *
+ * @param wbNo
+ */
+export const getActiveBeamingRowCount = (wbNo?: string | null) =>
+  Math.max(
+    1,
+    Math.min(
+      (wbNo ?? '')
+        .split('/')
+        .map((s) => s.trim())
+        .filter(Boolean).length,
+      MAX_ORDER_COUNT,
+    ),
+  )

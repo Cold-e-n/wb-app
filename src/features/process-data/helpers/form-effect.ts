@@ -4,6 +4,7 @@ import {
   addMinutesToTime,
   calculateDensityDeviation,
   calculateFinishTime,
+  getActiveBeamingRowCount,
   resizeSections,
 } from './wb-process-data'
 import type { AnyFormApi } from '@tanstack/react-form'
@@ -16,6 +17,11 @@ type Values = WarpingProcessFormValues
 
 const get = <T>(formApi: AnyFormApi, name: string) =>
   formApi.getFieldValue(name) as T
+
+const TENSION1_BY_MACHINE: Record<string, number> = {
+  benn: 1200,
+  karl: 700,
+}
 
 const PRESSING_FORCE_OFFSET = 200
 const PRESSING_FORCE_LIMIT = 3000
@@ -31,20 +37,32 @@ const syncDensityDeviation: FormEffect = (formApi, name) => {
   )
 }
 
-const syncBeamWidth: FormEffect = (formApi, name) => {
-  if (name !== 'sectionWidth.beamWidthDrum') return
-  formApi.setFieldValue(
-    'sectionWidth.beamWidth',
-    Number(get(formApi, 'sectionWidth.beamWidthDrum')) + 1,
-  )
-}
-
 const syncDtex: FormEffect = (formApi, name) => {
   if (name !== 'yarnType') return
   const yarnType = get<string>(formApi, 'yarnType')
   if (!yarnType) return
   const dtex = getDtexYarn(yarnType)
   if (dtex > 0) formApi.setFieldValue('dtex', Number(dtex.toFixed(1)))
+}
+
+const syncSectionDrumWidth: FormEffect = (formApi, name) => {
+  if (name !== 'sectionWidth.panel' && name !== 'sectionWidth.gap') return
+
+  const sectionWidth = Number(get(formApi, 'sectionWidth.panel'))
+  const sectionGap = Number(get(formApi, 'sectionWidth.gap'))
+
+  formApi.setFieldValue(
+    'sectionWidth.drum',
+    Number(sectionWidth - sectionGap).toFixed(1),
+  )
+}
+
+const syncBeamWidth: FormEffect = (formApi, name) => {
+  if (name !== 'sectionWidth.beamWidthDrum') return
+  formApi.setFieldValue(
+    'sectionWidth.beamWidth',
+    Number(get(formApi, 'sectionWidth.beamWidthDrum')) + 1,
+  )
 }
 
 const syncTotalLength: FormEffect = (formApi, name) => {
@@ -106,6 +124,30 @@ const syncBeamingStartOnLastSection: FormEffect = (formApi, name) => {
   if (Number(match[1]) === lastIndex) recalcBeamingStart(formApi)
 }
 
+const syncBeamingTension1: FormEffect = (formApi, name) => {
+  if (name !== 'warpingMc' && name !== 'wbNo') return
+
+  const tension1 = TENSION1_BY_MACHINE[get<string>(formApi, 'warpingMc')]
+  if (tension1 === undefined) return
+
+  const rowCount = get<Values['beaming']['rows']>(
+    formApi,
+    'beaming.rows',
+  ).length
+  const activeCount = Math.min(
+    getActiveBeamingRowCount(get<string>(formApi, 'wbNo')),
+    rowCount,
+  )
+  const overwrite = name === 'warpingMc'
+
+  for (let i = 0; i < activeCount; i++) {
+    const path = `beaming.rows[${i}].tension1`
+
+    if (!overwrite && get<number | null>(formApi, path) !== null) continue
+    formApi.setFieldValue(path, tension1)
+  }
+}
+
 const resizeSectionsOnBlur: FormEffect = (formApi, name) => {
   if (name !== 'sectionCount') return
   formApi.setFieldValue(
@@ -122,10 +164,12 @@ export const changeEffects: ReadonlyArray<FormEffect> = [
   syncDensityDeviation,
   syncBeamWidth,
   syncDtex,
+  syncSectionDrumWidth,
   syncTotalLength,
   syncBeamNo,
   syncBeamingPressing,
   syncBeamingStartOnLastSection,
+  syncBeamingTension1,
 ]
 
 export const blurEffects: ReadonlyArray<FormEffect> = [resizeSectionsOnBlur]

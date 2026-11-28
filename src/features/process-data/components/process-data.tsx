@@ -17,7 +17,10 @@ export const ProcessData = () => {
 
           <div className="flex gap-2">
             <Button variant="outline" asChild>
-              <Link to="/process-data/add-new">
+              <Link
+                to="/process-data/add-new"
+                className="hover:text-accent-foreground"
+              >
                 Buat baru <Plus className="ml-2" />
               </Link>
             </Button>

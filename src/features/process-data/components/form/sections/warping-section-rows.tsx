@@ -10,21 +10,15 @@ import { getCutmarkPositions } from '@/lib/cutmark'
 import { cn } from '@/lib/utils'
 import type { WarpingProcessFormValues } from '@/types/WbProcessData'
 
-import {
-  SheetNumberInput,
-  SheetTextarea,
-  SheetTextInput,
-} from '../../sheet/sheet-components'
-
 const th =
-  'border-r border-foreground/60 px-1.5 py-[10.5px] text-center text-[11px] dark:border-zinc-700 print:border-black'
+  'border-r last:border-r-0 border-foreground/60 px-1.5 py-[10.5px] text-center text-[11px] dark:border-zinc-700 print:border-black'
 
 const td =
-  'border-r border-foreground/60 px-0 dark:border-zinc-700 print:border-black'
+  'border-r last:border-r-0 border-foreground/60 px-0 dark:border-zinc-700 print:border-black'
 
 const noCalendarPicker = '[&::-webkit-calendar-picker-indicator]:hidden'
 
-export const WarpingEntryForm = withProcessDataAppForm({
+export const WarpingSectionRows = withProcessDataAppForm({
   defaultValues: {} as WarpingProcessFormValues,
 
   render: ({ form }) => {
@@ -104,7 +98,7 @@ export const WarpingEntryForm = withProcessDataAppForm({
     )
 
     return (
-      <form.Field name="sections" mode="array">
+      <form.AppField name="sections" mode="array">
         {(sectionsField) => {
           const rows = sectionsField.state.value
 
@@ -161,25 +155,19 @@ export const WarpingEntryForm = withProcessDataAppForm({
                           </td>
 
                           <td className={td}>
-                            <form.Field
+                            <form.AppField
                               name={`sections[${i}].circumferenceMm` as const}
                             >
-                              {(f) => (
-                                <SheetNumberInput
-                                  field={f}
-                                  className="text-center"
-                                />
-                              )}
-                            </form.Field>
+                              {(f) => <f.SheetNumber className="text-center" />}
+                            </form.AppField>
                           </td>
 
                           <td className={td}>
-                            <form.Field
+                            <form.AppField
                               name={`sections[${i}].speedMpm` as const}
                             >
                               {(f) => (
-                                <SheetNumberInput
-                                  field={f}
+                                <f.SheetNumber
                                   className="text-center"
                                   onChange={(e) => {
                                     const value =
@@ -193,17 +181,17 @@ export const WarpingEntryForm = withProcessDataAppForm({
                                   }}
                                 />
                               )}
-                            </form.Field>
+                            </form.AppField>
                           </td>
 
                           <td className={td}>
-                            <form.Field
+                            <form.AppField
                               name={`sections[${i}].startTime` as const}
                             >
                               {(f) => (
-                                <SheetTextInput
-                                  field={f}
+                                <f.SheetText
                                   type="time"
+                                  inputMode="numeric"
                                   className={cn(
                                     'flex items-center justify-center text-center',
                                     noCalendarPicker,
@@ -217,16 +205,15 @@ export const WarpingEntryForm = withProcessDataAppForm({
                                   }}
                                 />
                               )}
-                            </form.Field>
+                            </form.AppField>
                           </td>
 
                           <td className={td}>
-                            <form.Field
+                            <form.AppField
                               name={`sections[${i}].finishTime` as const}
                             >
                               {(f) => (
-                                <SheetTextInput
-                                  field={f}
+                                <f.SheetText
                                   type="time"
                                   className={cn(
                                     'flex items-center justify-center text-center',
@@ -238,7 +225,7 @@ export const WarpingEntryForm = withProcessDataAppForm({
                                   }}
                                 />
                               )}
-                            </form.Field>
+                            </form.AppField>
                           </td>
                         </tr>
                       ))
@@ -276,9 +263,9 @@ export const WarpingEntryForm = withProcessDataAppForm({
 
                         <tr>
                           <td className={`${td} px-1`} colSpan={5}>
-                            <form.Field name="sectionNotes">
-                              {(f) => <SheetTextarea field={f} rows={3} />}
-                            </form.Field>
+                            <form.AppField name="sectionNotes">
+                              {(f) => <f.SheetTextarea rows={3} />}
+                            </form.AppField>
                           </td>
                         </tr>
                       </>
@@ -289,7 +276,7 @@ export const WarpingEntryForm = withProcessDataAppForm({
             </div>
           )
         }}
-      </form.Field>
+      </form.AppField>
     )
   },
 })

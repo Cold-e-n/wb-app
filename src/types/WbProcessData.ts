@@ -2,6 +2,28 @@ import { z } from 'zod'
 
 export const MAX_SECTIONS = 100
 
+// Jumlah POINT di lembar Stop Mesin (Workbook2.xlsx). Harus sama dengan panjang
+// WARPING_STOP_POINTS / CHANGEOVER_STOP_POINTS / BEAMING_STOP_POINTS
+// di features/process-data/helpers/machine-stop-items.ts
+export const WARPING_STOP_POINT_COUNT = 9
+export const CHANGEOVER_STOP_POINT_COUNT = 4
+export const BEAMING_STOP_POINT_COUNT = 5
+
+// Isi kotak di kisi Stop Mesin. Key = nomor POINT ("1".."9"), value = angka
+// (mis. menit loss time) atau null kalau kotak cuma dicentang.
+// Optional supaya data / draft lama yang belum punya field ini tetap valid.
+const stopCells = (max: number) =>
+  z
+    .record(z.string().regex(/^\d+$/), z.number().nullable())
+    .refine(
+      (cells) =>
+        Object.keys(cells).every((k) => Number(k) >= 1 && Number(k) <= max),
+      `Nomor point harus 1-${max}`,
+    )
+    .optional()
+
+export type StopCells = Record<string, number | null>
+
 const numberOrNull = z.number().nullable()
 const timeString = z
   .string()
@@ -18,6 +40,10 @@ export const warpingSectionSchema = z.object({
   speedMpm: numberOrNull,
   startTime: timeString,
   finishTime: timeString,
+  // (A) Stop mesin warping, poin 1-9
+  machineStops: stopCells(WARPING_STOP_POINT_COUNT),
+  // (B) Stop mesin pergantian beam / section (loss time), poin 1-4
+  changeoverStops: stopCells(CHANGEOVER_STOP_POINT_COUNT),
 })
 
 export const beamingRowSchema = z.object({
@@ -33,7 +59,8 @@ export const beamingRowSchema = z.object({
   startTime: timeString,
   finishTime: timeString,
   shotEffect: numberOrNull,
-  beamWidth: numberOrNull,
+  // Stop mesin beaming, poin 1-5
+  machineStops: stopCells(BEAMING_STOP_POINT_COUNT),
 })
 
 export const warpingProcessSchema = z.object({
@@ -102,13 +129,14 @@ export const warpingProcessSchema = z.object({
 
   // Remark
   remark: z.object({
-    warpYarn: z.string(),
     weftYarn: z.string(),
     beamNo: z.string(),
   }),
 })
 
 export type WarpingSectionValues = z.infer<typeof warpingSectionSchema>
+/** Field di tiap section yang menyimpan nomor POINT stop mesin: (A) warping, (B) pergantian beam/section. */
+export type WarpingStopKey = 'machineStops' | 'changeoverStops'
 export type BeamingRowValues = z.infer<typeof beamingRowSchema>
 export type WarpingProcessFormValues = z.infer<typeof warpingProcessSchema>
 export type WbProcessData = WarpingProcessFormValues & { id: string }

@@ -113,6 +113,31 @@ export const SheetTextareaField = (
   return <SheetTextarea field={field} {...props} />
 }
 
+export const SheetCellTextareaField = ({
+  label,
+  unit,
+  labelClassName,
+  cellClassName,
+  ...props
+}: {
+  label: string
+  unit?: string
+  labelClassName?: string
+  cellClassName?: string
+} & Omit<ComponentProps<typeof SheetTextarea>, 'field'>) => {
+  const field = useFieldContext<string>()
+  return (
+    <SheetCell
+      label={label}
+      unit={unit}
+      labelClassName={labelClassName}
+      className={cellClassName}
+    >
+      <SheetTextarea field={field} {...props} />
+    </SheetCell>
+  )
+}
+
 type SheetRadioButtonGroupFieldProps = Omit<
   ComponentProps<typeof SheetRadioButtonGroup>,
   'name' | 'value' | 'onChange' | 'onBlur'

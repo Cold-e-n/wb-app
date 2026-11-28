@@ -185,3 +185,43 @@ export const colorInfo = (
 
   return parts.join(' + ')
 }
+
+/**
+ * Teks tampilan warna dari `fabricSpec.color`.
+ * Format `color`: "<colorLayoutId | colorId | '-'> [deskripsi]".
+ *  - id layout warna -> diurai lewat colorInfo
+ *  - id warna biasa  -> nama warna + deskripsi
+ *  - kosong / '-'    -> '-'
+ * Fungsi murni (tanpa hook), jadi bisa dipakai di mana saja: komponen, helper, server.
+ */
+export const getColorDisplay = ({
+  color,
+  colorLayouts,
+  colors,
+  colorMap,
+  isOrder = true,
+}: {
+  color: string | null | undefined
+  colorLayouts: ReadonlyArray<{ id: string; colorContent: unknown }> | undefined
+  colors: ReadonlyArray<{ id: string; name: string }> | undefined
+  colorMap: Map<string, string>
+  isOrder?: boolean
+}): string => {
+  const [colorId = '-', ...rest] = (color ?? '-').split(' ')
+  const colorDescription = rest.join(' ')
+
+  const colorLayoutId = isColorLayoutId(colorId) ? colorId : ''
+  const colorLayoutContent = colorLayouts?.find((l) => l.id === colorLayoutId)
+    ?.colorContent as ColorContent | undefined
+
+  if (colorLayoutContent) {
+    return colorInfo(colorLayoutContent, colorMap, isOrder)
+  }
+
+  if (colorId === '-' || !colorId) {
+    return '-'
+  }
+
+  const colorName = colors?.find((x) => x.id === colorId)?.name ?? colorId
+  return `${colorName}${colorDescription ? ` ${colorDescription}` : ''}`
+}

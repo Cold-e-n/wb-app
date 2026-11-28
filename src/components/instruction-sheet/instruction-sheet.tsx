@@ -15,12 +15,9 @@ import type {
   InstructionHeaderOptions,
   InstructionSheetData,
 } from '@/types/InstructionSheet'
-import type { ColorContent } from '@/types/ColorLayout'
 import type { InstructionOrderWithRelation } from '@/types/InstructionOrder'
-import { useColorLayout } from '@/features/color-layout/hooks/use-color-layout'
-import { useColor, useColorMap } from '@/features/colors/hooks/use-color'
+import { useColorDisplay } from '@/features/color-layout/hooks/use-color-display'
 import { isInstructionOrder, resolve } from '@/lib/instruction-sheet'
-import { colorInfo, isColorLayoutId } from '@/lib/color'
 import {
   cn,
   formatFabricSpec,
@@ -118,32 +115,7 @@ export const InstructionSheet = ({
     computedCutmarkValue = newParts.join(' + ')
   }
 
-  const colorParts = (fabricSpec.color ?? '-').split(' ')
-  const colorId = colorParts[0]
-  const colorDescription = colorParts.slice(1).join(' ')
-
-  const colorLayoutId = isColorLayoutId(colorId) ? colorId : ''
-  const { data: colorLayouts } = useColorLayout()
-  const { data: colors } = useColor()
-  const { colorMap } = useColorMap()
-
-  const colorLayout = colorLayouts.find((l) => l.id === colorLayoutId)
-  const colorLayoutContent = colorLayout?.colorContent as
-    | ColorContent
-    | undefined
-  const colorName = colors?.find((c) => c.id === colorId)?.name ?? colorId
-
-  const colorDisplay = () => {
-    if (colorLayoutContent) {
-      return colorInfo(colorLayoutContent, colorMap, true)
-    }
-
-    if (colorId === '-' || !colorId) {
-      return '-'
-    }
-
-    return `${colorName}${colorDescription ? ` ${colorDescription}` : ''}`
-  }
+  const colorDisplay = useColorDisplay(fabricSpec.color)
 
   const coneValue = () => {
     if (!isOrder || !instructionContent) return null
@@ -315,7 +287,7 @@ export const InstructionSheet = ({
       label: 'Benang Warna yang Masuk',
       labelJp: '（色糸入れ方）',
       opt: w.color,
-      computed: <>{colorDisplay()}</>,
+      computed: <>{colorDisplay}</>,
     },
     {
       key: 'warpingNote',

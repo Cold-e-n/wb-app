@@ -17,7 +17,6 @@ export const SheetFrame = ({
     <div
       className={cn(
         'w-full border-2 border-foreground/80 bg-card shadow-sm dark:border-zinc-700',
-        'print:border-black print:bg-white print:text-black print:shadow-none',
         className,
       )}
     >

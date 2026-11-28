@@ -7,7 +7,7 @@ import type { WarpingProcessFormValues } from '@/types/WbProcessData'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 
-export const FormFooter = withProcessDataAppForm({
+export const FormActionBar = withProcessDataAppForm({
   defaultValues: {} as WarpingProcessFormValues,
   props: {
     mode: 'create' as 'create' | 'edit',
@@ -25,7 +25,7 @@ export const FormFooter = withProcessDataAppForm({
             <Button
               type="button"
               variant="outline"
-              className="text-destructive hover:text-destructive!"
+              className="text-destructive hover:text-destructive! hover:bg-transparent!"
               onClick={() => setResetOpen(true)}
             >
               <RotateCw className="mr-2 h-4 w-4" /> Reset

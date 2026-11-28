@@ -1,11 +1,13 @@
 import { useStore } from '@tanstack/react-form'
 import { withProcessDataAppForm } from '../../../hooks/use-process-data-app-form'
-import { cn } from '@/lib/utils'
-import { calculateFinishTime } from '@/features/process-data/helpers/wb-process-data'
 import type { WarpingProcessFormValues } from '@/types/WbProcessData'
+import { cn } from '@/lib/utils'
+import {
+  calculateFinishTime,
+  getActiveBeamingRowCount,
+} from '@/features/process-data/helpers/wb-process-data'
 
 import { Table } from '@/components/ui/table'
-import { SheetNumberInput, SheetTextInput } from '../../sheet/sheet-components'
 
 type BeamingRow = WarpingProcessFormValues['beaming']['rows'][number]
 
@@ -27,36 +29,24 @@ const COLUMNS: ReadonlyArray<BeamingColumn> = [
   { key: 'startTime', type: 'time' },
   { key: 'finishTime', type: 'time' },
   { key: 'shotEffect', type: 'number' },
-  { key: 'beamWidth', type: 'number' },
 ]
 
 const headRow =
   'border-y border-foreground/60 bg-muted/40 font-bold tracking-wider dark:border-zinc-700 dark:bg-muted/20 print:border-black print:bg-neutral-100'
 const th =
-  'border-r border-foreground/60 p-1 text-center dark:border-zinc-700 print:border-black'
+  'border-r last:border-r-0 border-foreground/60 p-1 text-center dark:border-zinc-700 print:border-black'
 const td =
-  'border-r border-foreground/60 p-0 dark:border-zinc-700 print:border-black'
+  'border-r last:border-r-0 border-foreground/60 p-0 dark:border-zinc-700 print:border-black'
 const noCalendarPicker = '[&::-webkit-calendar-picker-indicator]:hidden'
 
-const MAX_ORDERS = 2
-
-const getOrderCount = (wbNo?: string | null) =>
-  Math.min(
-    (wbNo ?? '')
-      .split('/')
-      .map((s) => s.trim())
-      .filter(Boolean).length,
-    MAX_ORDERS,
-  )
-
-export const BeamingEntryForm = withProcessDataAppForm({
+export const BeamingSectionRows = withProcessDataAppForm({
   defaultValues: {} as WarpingProcessFormValues,
 
   render: function Render({ form }) {
     // Hook harus dipanggil di top level Render
     const wbNo = useStore(form.store, (s) => s.values.wbNo)
 
-    const orderCount = Math.max(1, getOrderCount(wbNo))
+    const orderCount = getActiveBeamingRowCount(wbNo)
 
     return (
       <form.Field name="beaming.rows" mode="array">
@@ -155,7 +145,7 @@ export const BeamingEntryForm = withProcessDataAppForm({
                     <tr className={headRow}>
                       <th className={cn(th, 'min-w-15')}>L</th>
                       <th className={cn(th, 'min-w-15')}>C</th>
-                      <th className={cn(th, 'min-w-15')}>R</th>
+                      <th className={cn(th, 'min-w-15 border-r!')}>R</th>
                     </tr>
                   </thead>
 
@@ -190,19 +180,18 @@ export const BeamingEntryForm = withProcessDataAppForm({
 
                             {COLUMNS.map((col) => (
                               <td key={col.key} className={td}>
-                                <form.Field
+                                <form.AppField
                                   name={
                                     `beaming.rows[${i}].${col.key}` as const
                                   }
                                 >
-                                  {(f) =>
+                                  {(field) =>
                                     col.type === 'number' ? (
-                                      <SheetNumberInput
-                                        field={f}
+                                      <field.SheetNumber
                                         className="text-center"
                                         disabled={rowDisabled}
                                         onChange={(e) => {
-                                          f.handleChange(
+                                          field.handleChange(
                                             e.target.value === ''
                                               ? null
                                               : Number(e.target.value),
@@ -214,8 +203,7 @@ export const BeamingEntryForm = withProcessDataAppForm({
                                         }}
                                       />
                                     ) : (
-                                      <SheetTextInput
-                                        field={f}
+                                      <field.SheetText
                                         type={
                                           rowDisabled && col.type === 'time'
                                             ? 'text'
@@ -227,7 +215,7 @@ export const BeamingEntryForm = withProcessDataAppForm({
                                         )}
                                         disabled={rowDisabled}
                                         onChange={(e) => {
-                                          f.handleChange(e.target.value)
+                                          field.handleChange(e.target.value)
 
                                           if (col.key === 'startTime') {
                                             updateFinishTime(i)
@@ -236,9 +224,22 @@ export const BeamingEntryForm = withProcessDataAppForm({
                                       />
                                     )
                                   }
-                                </form.Field>
+                                </form.AppField>
                               </td>
                             ))}
+
+                            <td className={td}>
+                              {!rowDisabled && (
+                                <form.AppField name="sectionWidth.beamWidth">
+                                  {(field) => (
+                                    <field.SheetNumber
+                                      className="text-center"
+                                      disabled={rowDisabled}
+                                    />
+                                  )}
+                                </form.AppField>
+                              )}
+                            </td>
                           </tr>
                         )
                       })
